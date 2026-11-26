@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeDomain } from "../src/shared/storage.js";
+import { isEnglishText } from "../src/shared/languageDetect.js";
+import { parseAndValidateCards, stripMarkdownFences } from "../src/ai/index.js";
+import { makeCacheKey, sha256Hex } from "../src/background/index.js";
+
+test("normalizeDomain strips protocol, www, port, path, and trailing dots", () => {
+  assert.equal(normalizeDomain("https://www.Example.com./path?a=1#b"), "example.com");
+  assert.equal(normalizeDomain("http://localhost:3000/test"), "localhost");
+  assert.equal(normalizeDomain("  SUB.Domain.org:8080 "), "sub.domain.org");
+  assert.equal(normalizeDomain("not a domain"), "");
+  assert.equal(normalizeDomain(""), "");
+  assert.equal(normalizeDomain(null), "");
+});
+
+test("isEnglishText distinguishes English from non-English and empty text", () => {
+  assert.equal(
+    isEnglishText("The quick brown fox jumps over the lazy dog and runs into the forest."),
+    true
+  );
+  assert.equal(isEnglishText("これは日本語のテスト文章です。"), false);
+  assert.equal(isEnglishText(""), false);
+});
+
+test("stripMarkdownFences unwraps fences and recovers truncated JSON arrays", () => {
+  const fenced = '```json\n[{"phrase":"race"}]\n```';
+  assert.equal(stripMarkdownFences(fenced), '[{"phrase":"race"}]');
+
+  const truncated =
+    '[{"phrase":"race","translation":"Rennen","why":"w","rule":"r","example":"e","exampleTranslation":"et"},{"phrase":"tr';
+  const recovered = JSON.parse(stripMarkdownFences(truncated));
+  assert.equal(recovered.length, 1);
+  assert.equal(recovered[0].phrase, "race");
+});
+
+test("parseAndValidateCards filters short phrases, proper nouns, and unmatched text", () => {
+  const cards = parseAndValidateCards(
+    JSON.stringify([
+      { phrase: "a", translation: "ein", why: "w", rule: "r", example: "e", exampleTranslation: "et" },
+      { phrase: "Wiki", translation: "Wiki", why: "w", rule: "r", example: "e", exampleTranslation: "et" },
+      { phrase: "missing", translation: "fehlt", why: "w", rule: "r", example: "e", exampleTranslation: "et" },
+      { phrase: "race", translation: "Rennen", why: "w", rule: "r", example: "e", exampleTranslation: "et" },
+    ]),
+    "a Wikipedia race",
+    "On-Device"
+  );
+  assert.deepEqual(
+    cards.map((c) => c.phrase),
+    ["race"]
+  );
+});
+
+test("parseAndValidateCards throws when no valid cards match", () => {
+  assert.throws(
+    () => parseAndValidateCards("[]", "hello world", "On-Device"),
+    /Validation failed/
+  );
+});
+
+test("makeCacheKey hashes full text with SHA-256 and avoids raw text leakage", async () => {
+  const prefix = "a".repeat(220);
+  const text1 = `${prefix} ending one`;
+  const text2 = `${prefix} ending two`;
+
+  const key1 = await makeCacheKey(text1, { language: "ja", level: "Beginner", focus: "All", batchCount: 5 });
+  const key2 = await makeCacheKey(text2, { language: "ja", level: "Beginner", focus: "All", batchCount: 5 });
+
+  assert.match(key1, /^v3:ja:Beginner:All:5:[0-9a-f]{64}$/);
+  assert.notEqual(key1, key2);
+  assert.equal(key1.includes(prefix), false);
+  assert.equal((await sha256Hex("hello")).length, 64);
+});
