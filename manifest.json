@@ -5,8 +5,7 @@
   "description": "Calm, contextual language nudges as you browse.",
   "permissions": [
     "storage",
-    "activeTab",
-    "scripting"
+    "activeTab"
   ],
   "host_permissions": [
     "<all_urls>"
