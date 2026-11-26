@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/publish.mjs",
+    "build:release": "node scripts/build.mjs --release && node scripts/publish.mjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

@@ -1,9 +1,26 @@
 import { build } from "esbuild";
-import { cpSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const root = process.cwd();
 const dist = resolve(root, "dist");
+const isRelease = process.argv.includes("--release");
+
+const excludeLocalSecretsPlugin = {
+  name: "exclude-local-secrets",
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /(^|[\\/])local-secrets\.js$/ }, () => ({
+      path: "local-secrets-stub",
+      namespace: "nudge-release-stub",
+    }));
+    pluginBuild.onLoad({ filter: /.*/, namespace: "nudge-release-stub" }, () => ({
+      contents: "export const APPCHECK_DEBUG_TOKEN = undefined;",
+      loader: "js",
+    }));
+  },
+};
+
+const bgPlugins = isRelease ? [excludeLocalSecretsPlugin] : [];
 
 mkdirSync(resolve(dist, "options"), { recursive: true });
 mkdirSync(resolve(dist, "popup"), { recursive: true });
@@ -16,6 +33,7 @@ await Promise.all([
     format: "iife",
     platform: "browser",
     target: "chrome120",
+    plugins: bgPlugins,
   }),
   build({
     entryPoints: [resolve(root, "src/content/index.js")],
@@ -49,4 +67,26 @@ cpSync(resolve(root, "src/options/options.css"), resolve(dist, "options/options.
 cpSync(resolve(root, "src/popup/index.html"), resolve(dist, "popup/index.html"));
 cpSync(resolve(root, "src/popup/popup.css"), resolve(dist, "popup/popup.css"));
 
-console.log("Built Nudge extension into dist/");
+if (isRelease) {
+  const secretsPath = resolve(root, "src/ai/local-secrets.js");
+  if (existsSync(secretsPath)) {
+    const secretsText = readFileSync(secretsPath, "utf8");
+    const match = secretsText.match(/APPCHECK_DEBUG_TOKEN\s*=\s*["']([^"']+)["']/);
+    const token = match?.[1];
+    if (token) {
+      const scanDir = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) {
+            scanDir(full);
+          } else if (entry.name.endsWith(".js") && readFileSync(full, "utf8").includes(token)) {
+            throw new Error(`Release build failed: debug token leaked into ${entry.name}`);
+          }
+        }
+      };
+      scanDir(dist);
+    }
+  }
+}
+
+console.log(isRelease ? "Built Nudge release extension into dist/" : "Built Nudge extension into dist/");
