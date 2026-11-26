@@ -1,0 +1,24 @@
+{
+  "name": "nudge1",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hadin-shaikh/nudge.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Hadin-shaikh/nudge/issues"
+  },
+  "homepage": "https://github.com/Hadin-shaikh/nudge#readme",
+  "dependencies": {
+    "firebase": "^13.4.0"
+  }
+}
