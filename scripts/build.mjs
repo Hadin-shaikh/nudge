@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { cpSync, mkdirSync, readFileSync } from "node:fs";
+import { cpSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = process.cwd();
@@ -7,9 +7,6 @@ const dist = resolve(root, "dist");
 
 mkdirSync(resolve(dist, "options"), { recursive: true });
 mkdirSync(resolve(dist, "popup"), { recursive: true });
-
-// Read the service worker document shim and prepend it as a banner
-const swShim = readFileSync(resolve(root, "scripts/sw-document-shim.js"), "utf8");
 
 await Promise.all([
   build({
@@ -19,7 +16,6 @@ await Promise.all([
     format: "iife",
     platform: "browser",
     target: "chrome120",
-    banner: { js: swShim },
   }),
   build({
     entryPoints: [resolve(root, "src/content/index.js")],

@@ -18,9 +18,18 @@ const firebaseConfig = {
   measurementId: "G-TJ814XS3HF",
 };
 
-export const app = initializeApp(firebaseConfig);
-
+let appInstance = null;
+let aiInstance = null;
+let hybridModelInstance = null;
+let cloudModelInstance = null;
 let appCheckInitialized = false;
+
+function getFirebaseApp() {
+  if (!appInstance) {
+    appInstance = initializeApp(firebaseConfig);
+  }
+  return appInstance;
+}
 
 async function exchangeDebugToken(debugToken) {
   const url = `https://firebaseappcheck.googleapis.com/v1/projects/${firebaseConfig.projectId}/apps/${firebaseConfig.appId}:exchangeDebugToken?key=${firebaseConfig.apiKey}`;
@@ -47,6 +56,7 @@ async function exchangeDebugToken(debugToken) {
  * so it works cleanly inside a MV3 service worker.
  */
 export async function ensureAppCheck() {
+  const app = getFirebaseApp();
   if (appCheckInitialized) return;
   appCheckInitialized = true;
 
@@ -72,20 +82,24 @@ export async function ensureAppCheck() {
   });
 }
 
-export const ai = getAI(app, { backend: new GoogleAIBackend() });
-
-export const hybridModel = getGenerativeModel(ai, {
-  mode: InferenceMode.PREFER_ON_DEVICE,
-  inCloudParams: {
-    model: "gemini-2.5-flash",
-  },
-});
-
-export const cloudModel = getGenerativeModel(ai, {
-  mode: InferenceMode.ONLY_IN_CLOUD,
-  inCloudParams: {
-    model: "gemini-2.5-flash",
-  },
-});
+export function getModels() {
+  const app = getFirebaseApp();
+  if (!aiInstance) {
+    aiInstance = getAI(app, { backend: new GoogleAIBackend() });
+  }
+  if (!hybridModelInstance) {
+    hybridModelInstance = getGenerativeModel(aiInstance, {
+      mode: InferenceMode.PREFER_ON_DEVICE,
+      inCloudParams: { model: "gemini-2.5-flash" },
+    });
+  }
+  if (!cloudModelInstance) {
+    cloudModelInstance = getGenerativeModel(aiInstance, {
+      mode: InferenceMode.ONLY_IN_CLOUD,
+      inCloudParams: { model: "gemini-2.5-flash" },
+    });
+  }
+  return { hybridModel: hybridModelInstance, cloudModel: cloudModelInstance };
+}
 
 export { InferenceSource };

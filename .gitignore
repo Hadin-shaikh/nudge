@@ -161,3 +161,4 @@ src/ai/local-secrets.js
 
 # Extension build output
 dist/
+extension/

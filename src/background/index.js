@@ -11,7 +11,7 @@ function makeCacheKey(text, settings) {
   const level = settings?.level || "Beginner";
   const focus = settings?.focus || "All";
   const count = Math.min(20, Math.max(1, Number(settings?.batchCount) || Number(settings?.highlightsPerPage) || 5));
-  return `${lang}:${level}:${focus}:${count}:${text.slice(0, 200)}`;
+  return `v2:${lang}:${level}:${focus}:${count}:${text.slice(0, 200)}`;
 }
 
 async function ensureStorageCacheLoaded() {

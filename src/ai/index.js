@@ -1,4 +1,4 @@
-import { hybridModel, cloudModel, InferenceSource, ensureAppCheck } from "./firebase.js";
+import { getModels, InferenceSource, ensureAppCheck } from "./firebase.js";
 import { THEMES } from "../shared/themes.js";
 
 const PROPER_BLOCKLIST = new Set([
@@ -12,9 +12,9 @@ function buildSystemPrompt(count, focus = "All") {
     focus && focus !== "All" ? ` Prioritize ${focus.toLowerCase()} items.` : "";
   return `Pick ${count} distinct everyday English words or short phrases from Input and teach them in Target language.${focusNote}
 NEVER pick proper nouns, brand names, or site names (e.g. Wikipedia, Wiki, YouTube, Google, Amazon).
-Only pick common words a learner uses daily. Keep each field concise (max 8 words).
-JSON array ONLY:
-[{"phrase":"<exact english word from Input>","translation":"<target>","why":"<1-line context>","rule":"<grammar note/article/gender>","example":"<short sentence in target lang>","exampleTranslation":"<english translation>"}]`;
+For "rule", give a practical grammar/usage tip (e.g. reading + particle/verb form for Japanese, article + plural for German). NEVER invent gender for languages without grammatical gender.
+Keep each field concise (max 10 words). JSON array ONLY:
+[{"phrase":"<exact english word from Input>","translation":"<target>","why":"<1-line context>","rule":"<practical grammar/usage tip in Target language>","example":"<short sentence in target lang>","exampleTranslation":"<english translation>"}]`;
 }
 
 /**
@@ -138,6 +138,7 @@ export async function getCards(text, settings = {}) {
   }
 
   await ensureAppCheck();
+  const { hybridModel, cloudModel } = getModels();
   const prompt = buildCardsPrompt(text, settings);
   const count = resolveRequestedCount(settings);
   const maxOutputTokens = Math.min(1400, Math.max(220, count * 70));
@@ -171,6 +172,7 @@ export async function getCards(text, settings = {}) {
  */
 export async function explainCard(card, settings = {}) {
   await ensureAppCheck();
+  const { hybridModel, cloudModel } = getModels();
   const phrase = card?.phrase || "";
   const translation = card?.translation || "";
   const targetLanguage = resolveLanguageName(settings);
