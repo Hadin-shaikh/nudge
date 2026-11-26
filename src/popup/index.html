@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nudge</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="popup-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1 class="title">Nudge</h1>
+            <p id="lang-label" class="lang-label">Loading…</p>
+          </div>
+        </div>
+      </header>
+
+      <section class="site-card">
+        <p id="site-domain" class="site-domain">Checking site…</p>
+        <button id="toggle-site-btn" type="button" class="toggle-btn" disabled>
+          Turn off on this site
+        </button>
+      </section>
+
+      <footer class="popup-foot">
+        <button id="open-options-btn" type="button" class="link-btn">Open Settings</button>
+      </footer>
+    </main>
+
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

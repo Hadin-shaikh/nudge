@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nudge — Setup & Preferences</title>
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <h1 class="title">Nudge</h1>
+            <p class="subtitle">Calm, contextual language nudges as you browse.</p>
+          </div>
+        </div>
+        <span id="save-status" class="save-status" role="status" aria-live="polite"></span>
+      </header>
+
+      <section class="card" aria-labelledby="lang-heading">
+        <div class="card-head">
+          <h2 id="lang-heading" class="card-title">Target Language</h2>
+          <p class="card-desc">Sets your learning language and subtle workspace theme.</p>
+        </div>
+        <div id="language-grid" class="language-grid" role="radiogroup" aria-labelledby="lang-heading"></div>
+      </section>
+
+      <div class="grid-two">
+        <section class="card" aria-labelledby="level-heading">
+          <div class="card-head">
+            <h2 id="level-heading" class="card-title">Proficiency Level</h2>
+            <p class="card-desc">Tailors phrase selection and explanations.</p>
+          </div>
+          <div id="level-group" class="segmented" role="radiogroup" aria-labelledby="level-heading">
+            <button type="button" class="seg-btn" data-value="Beginner">Beginner</button>
+            <button type="button" class="seg-btn" data-value="Intermediate">Intermediate</button>
+            <button type="button" class="seg-btn" data-value="Advanced">Advanced</button>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="focus-heading">
+          <div class="card-head">
+            <h2 id="focus-heading" class="card-title">Learning Focus</h2>
+            <p class="card-desc">Choose what Nudge highlights first.</p>
+          </div>
+          <div id="focus-group" class="segmented" role="radiogroup" aria-labelledby="focus-heading">
+            <button type="button" class="seg-btn" data-value="Vocab">Vocab</button>
+            <button type="button" class="seg-btn" data-value="Grammar">Grammar</button>
+            <button type="button" class="seg-btn" data-value="Phrases">Phrases</button>
+            <button type="button" class="seg-btn" data-value="All">All</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="comfort-heading">
+        <div class="card-head">
+          <h2 id="comfort-heading" class="card-title">Comfort Limits</h2>
+          <p class="card-desc">Keep nudges calm and unobtrusive while you read.</p>
+        </div>
+        <div class="limits-row">
+          <label class="limit-field">
+            <span class="limit-label">Highlights per page <span id="highlights-range-hint"></span></span>
+            <input id="highlights-per-page" class="number-input" type="number" min="1" max="150" value="10" />
+          </label>
+          <label class="limit-field">
+            <span class="limit-label">Max per day</span>
+            <input id="max-per-day" class="number-input" type="number" min="1" max="1000" value="200" />
+          </label>
+          <button id="save-settings-btn" type="button" class="primary-btn">Save settings</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="preview-heading">
+        <div class="card-head">
+          <h2 id="preview-heading" class="card-title">Preview Card</h2>
+          <p class="card-desc">How a hover nudge looks in your chosen language.</p>
+        </div>
+        <div id="preview-card" class="preview-card"></div>
+      </section>
+
+      <section class="card" aria-labelledby="blocked-heading">
+        <div class="card-head">
+          <h2 id="blocked-heading" class="card-title">Blocked Sites</h2>
+          <p class="card-desc">Nudge stays silent on these domains (normalized without www.).</p>
+        </div>
+
+        <form id="blocked-form" class="blocked-form" novalidate>
+          <input
+            id="blocked-input"
+            class="text-input"
+            type="text"
+            placeholder="e.g. docs.google.com or www.bank.com"
+            autocomplete="off"
+            aria-label="Domain to block"
+          />
+          <button type="submit" class="primary-btn">Add site</button>
+        </form>
+        <p id="blocked-error" class="error-text" hidden></p>
+
+        <ul id="blocked-list" class="blocked-list" aria-live="polite"></ul>
+        <p id="blocked-empty" class="empty-text">No blocked sites yet.</p>
+      </section>
+
+      <section class="card" aria-labelledby="saved-heading">
+        <div class="card-head">
+          <h2 id="saved-heading" class="card-title">Saved Words &amp; Phrases</h2>
+          <p class="card-desc">Cards you saved from hover nudges while browsing.</p>
+        </div>
+        <ul id="saved-list" class="saved-list" aria-live="polite"></ul>
+        <p id="saved-empty" class="empty-text">No saved words yet. Hover any highlight and click Save.</p>
+      </section>
+    </main>
+
+    <script type="module" src="./options.js"></script>
+  </body>
+</html>
