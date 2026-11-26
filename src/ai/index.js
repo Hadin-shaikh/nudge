@@ -77,7 +77,7 @@ export function parseAndValidateCards(rawText, originalText, sourceLabel) {
     }
 
     const normPhrase = phrase.replace(/\s+/g, " ").toLowerCase();
-    if (!normOriginal.includes(normPhrase)) {
+    if (normPhrase.length < 2 || !normOriginal.includes(normPhrase)) {
       continue;
     }
 

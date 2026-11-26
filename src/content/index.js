@@ -33,6 +33,8 @@ let toastTimer = null;
 let scanTimer = null;
 let lastScannedSignature = "";
 let isScanning = false;
+let pendingRescan = false;
+let pendingRescanForce = false;
 let countedThisPage = false;
 
 let shadowRoot = null;
@@ -78,6 +80,7 @@ function ensureShadowHost() {
         0 2px 6px 0 rgba(15, 23, 42, 0.06);
       opacity: 0;
       transform: translateY(6px) scale(0.97);
+      will-change: opacity, transform;
       pointer-events: none;
       transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
     }
@@ -281,6 +284,13 @@ function ensureShadowHost() {
 
     .nudge-undo-btn:active {
       transform: scale(0.97);
+    }
+
+    .nudge-btn:focus-visible,
+    .nudge-link:focus-visible,
+    .nudge-undo-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -588,6 +598,10 @@ function injectMarkStyle() {
     mark[data-nudge-mark="true"]:hover {
       background-color: color-mix(in srgb, var(--nudge-accent, #2d5a7b) 28%, transparent);
     }
+    mark[data-nudge-mark="true"]:focus-visible {
+      outline: 2px solid var(--nudge-accent, #2d5a7b);
+      outline-offset: 2px;
+    }
     @media (prefers-reduced-motion: reduce) {
       mark[data-nudge-mark="true"] {
         transition-duration: 0.01ms !important;
@@ -720,11 +734,18 @@ function highlightCards(cards, maxHighlights, usedPhrases = new Set()) {
     const mark = document.createElement("mark");
     mark.setAttribute(MARK_ATTR, "true");
     mark.setAttribute("data-nudge-id", id);
+    mark.setAttribute("tabindex", "0");
     mark.textContent = match;
     mark.addEventListener("mouseenter", () => openCardForMark(mark));
     mark.addEventListener("click", (e) => {
       e.stopPropagation();
       openCardForMark(mark);
+    });
+    mark.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openCardForMark(mark);
+      }
     });
     mark.addEventListener("mouseleave", scheduleHideCard);
 
@@ -741,7 +762,11 @@ function highlightCards(cards, maxHighlights, usedPhrases = new Set()) {
 }
 
 async function scanPage(force = false) {
-  if (isScanning) return;
+  if (isScanning) {
+    pendingRescan = true;
+    pendingRescanForce = pendingRescanForce || force;
+    return;
+  }
   currentSettings = await getSettings();
 
   if (currentDomain && currentSettings.blockedSites.includes(currentDomain)) {
@@ -844,6 +869,12 @@ async function scanPage(force = false) {
     console.log("[Nudge] Scan error", err?.message || err);
   } finally {
     isScanning = false;
+    if (pendingRescan) {
+      const nextForce = pendingRescanForce;
+      pendingRescan = false;
+      pendingRescanForce = false;
+      scheduleRescan(nextForce);
+    }
   }
 }
 
@@ -923,6 +954,13 @@ document.addEventListener("click", (event) => {
   if (activeMarkEl && event.target === activeMarkEl) return;
   if (event.composedPath().includes(cardEl)) return;
   cardEl.classList.remove("open");
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && cardEl && cardEl.classList.contains("open")) {
+    cardEl.classList.remove("open");
+    activeMarkEl = null;
+  }
 });
 
 async function init() {

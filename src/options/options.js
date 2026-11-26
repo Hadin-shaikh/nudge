@@ -117,7 +117,9 @@ function syncHighlightsLimitUI(level, value) {
   if (highlightsRangeHint) {
     highlightsRangeHint.textContent = `(${limits.min}–${limits.max})`;
   }
-  const clamped = Math.min(limits.max, Math.max(limits.min, Number(value) || limits.default));
+  const parsed = Number(value);
+  const base = Number.isFinite(parsed) ? Math.round(parsed) : limits.default;
+  const clamped = Math.min(limits.max, Math.max(limits.min, base));
   highlightsInput.value = String(clamped);
   return clamped;
 }
@@ -372,11 +374,16 @@ async function renderPreviewCard() {
 
 saveSettingsBtn.addEventListener("click", async () => {
   const limits = getLevelLimits(currentSettings.level);
+  const rawPerPage = Number(highlightsInput.value);
   const highlightsPerPage = Math.min(
     limits.max,
-    Math.max(limits.min, Number(highlightsInput.value) || limits.default)
+    Math.max(limits.min, Number.isFinite(rawPerPage) ? Math.round(rawPerPage) : limits.default)
   );
-  const maxPerDay = Math.min(1000, Math.max(1, Number(maxPerDayInput.value) || 200));
+  const rawMaxDay = Number(maxPerDayInput.value);
+  const maxPerDay = Math.min(
+    1000,
+    Math.max(1, Number.isFinite(rawMaxDay) ? Math.round(rawMaxDay) : 200)
+  );
   highlightsInput.value = String(highlightsPerPage);
   maxPerDayInput.value = String(maxPerDay);
   currentSettings = await saveSettings({ highlightsPerPage, maxPerDay });

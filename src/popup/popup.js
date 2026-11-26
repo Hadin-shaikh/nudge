@@ -15,15 +15,19 @@ function renderToggleButton(isBlocked) {
 }
 
 async function getActiveHostname() {
-  if (typeof chrome === "undefined" || !chrome.tabs) {
-    return normalizeDomain(globalThis.location?.hostname || "");
-  }
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  const url = tabs?.[0]?.url || "";
-  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+  try {
+    if (typeof chrome === "undefined" || !chrome.tabs) {
+      return normalizeDomain(globalThis.location?.hostname || "");
+    }
+    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const url = tabs?.[0]?.url || "";
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+      return "";
+    }
+    return normalizeDomain(url);
+  } catch {
     return "";
   }
-  return normalizeDomain(url);
 }
 
 toggleBtn.addEventListener("click", async () => {

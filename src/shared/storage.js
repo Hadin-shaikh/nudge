@@ -30,9 +30,9 @@ export function normalizeDomain(rawInput) {
   cleaned = cleaned.replace(/^[a-z]+:\/\//, "");
   cleaned = cleaned.split("/")[0].split("?")[0].split("#")[0];
   cleaned = cleaned.split(":")[0];
-  cleaned = cleaned.replace(/^www\./, "");
+  cleaned = cleaned.replace(/^www\./, "").replace(/\.+$/, "");
 
-  if (!cleaned || !cleaned.includes(".") || /\s/.test(cleaned)) {
+  if (!cleaned || /\s/.test(cleaned) || (!cleaned.includes(".") && cleaned !== "localhost")) {
     return "";
   }
   return cleaned;

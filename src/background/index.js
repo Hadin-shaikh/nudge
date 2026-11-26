@@ -1,8 +1,10 @@
 import { getCards, explainCard } from "../ai/index.js";
 
 const CARD_CACHE = new Map();
-const MAX_CACHE_ENTRIES = 40;
+const IN_FLIGHT = new Map();
+const MAX_CACHE_ENTRIES = 60;
 const STORAGE_CACHE_KEY = "nudge_card_cache";
+let storageCacheLoaded = false;
 
 function makeCacheKey(text, settings) {
   const lang = settings?.language || "ja";
@@ -12,21 +14,26 @@ function makeCacheKey(text, settings) {
   return `${lang}:${level}:${focus}:${count}:${text.slice(0, 200)}`;
 }
 
-async function getCachedCards(cacheKey) {
-  if (CARD_CACHE.has(cacheKey)) {
-    return CARD_CACHE.get(cacheKey);
-  }
+async function ensureStorageCacheLoaded() {
+  if (storageCacheLoaded) return;
+  storageCacheLoaded = true;
   try {
     const data = await chrome.storage.local.get({ [STORAGE_CACHE_KEY]: {} });
     const map = data?.[STORAGE_CACHE_KEY] || {};
-    if (Array.isArray(map[cacheKey])) {
-      CARD_CACHE.set(cacheKey, map[cacheKey]);
-      return map[cacheKey];
+    for (const [k, v] of Object.entries(map)) {
+      if (Array.isArray(v)) CARD_CACHE.set(k, v);
     }
   } catch {
     // Ignore storage read errors
   }
-  return null;
+}
+
+async function getCachedCards(cacheKey) {
+  if (CARD_CACHE.has(cacheKey)) {
+    return CARD_CACHE.get(cacheKey);
+  }
+  await ensureStorageCacheLoaded();
+  return CARD_CACHE.get(cacheKey) || null;
 }
 
 async function setCachedCards(cacheKey, cards) {
@@ -36,17 +43,40 @@ async function setCachedCards(cacheKey, cards) {
   }
   CARD_CACHE.set(cacheKey, cards);
   try {
-    const data = await chrome.storage.local.get({ [STORAGE_CACHE_KEY]: {} });
-    const map = data?.[STORAGE_CACHE_KEY] || {};
-    map[cacheKey] = cards;
-    const keys = Object.keys(map);
-    if (keys.length > MAX_CACHE_ENTRIES) {
-      delete map[keys[0]];
-    }
-    await chrome.storage.local.set({ [STORAGE_CACHE_KEY]: map });
+    const plain = Object.fromEntries(CARD_CACHE.entries());
+    await chrome.storage.local.set({ [STORAGE_CACHE_KEY]: plain });
   } catch {
     // Ignore storage write errors
   }
+}
+
+async function getOrGenerateCards(text, settings, cacheKey) {
+  const cached = await getCachedCards(cacheKey);
+  if (cached) {
+    console.log("[Nudge BG] GET_CARDS cache hit", { cardCount: cached.length });
+    return cached;
+  }
+
+  if (IN_FLIGHT.has(cacheKey)) {
+    return IN_FLIGHT.get(cacheKey);
+  }
+
+  const promise = (async () => {
+    console.log("[Nudge BG] GET_CARDS received", {
+      textLength: text.length,
+      language: settings?.language,
+      level: settings?.level,
+    });
+    const cards = await getCards(text, settings);
+    await setCachedCards(cacheKey, cards);
+    console.log("[Nudge BG] GET_CARDS returning", { cardCount: cards.length });
+    return cards;
+  })().finally(() => {
+    IN_FLIGHT.delete(cacheKey);
+  });
+
+  IN_FLIGHT.set(cacheKey, promise);
+  return promise;
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -56,30 +86,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const text = typeof message.text === "string" ? message.text : "";
     const cacheKey = makeCacheKey(text, message.settings);
 
-    getCachedCards(cacheKey).then((cached) => {
-      if (cached) {
-        console.log("[Nudge BG] GET_CARDS cache hit", { cardCount: cached.length });
-        sendResponse({ ok: true, cards: cached });
-        return;
-      }
-
-      console.log("[Nudge BG] GET_CARDS received", {
-        textLength: text.length,
-        language: message.settings?.language,
-        level: message.settings?.level,
+    getOrGenerateCards(text, message.settings, cacheKey)
+      .then((cards) => sendResponse({ ok: true, cards }))
+      .catch((error) => {
+        console.log("[Nudge BG] GET_CARDS failed", error?.message);
+        sendResponse({ ok: false, error: error?.message || "Failed to generate cards." });
       });
-
-      getCards(text, message.settings)
-        .then(async (cards) => {
-          await setCachedCards(cacheKey, cards);
-          console.log("[Nudge BG] GET_CARDS returning", { cardCount: cards.length });
-          sendResponse({ ok: true, cards });
-        })
-        .catch((error) => {
-          console.log("[Nudge BG] GET_CARDS failed", error?.message);
-          sendResponse({ ok: false, error: error?.message || "Failed to generate cards." });
-        });
-    });
     return true;
   }
 
