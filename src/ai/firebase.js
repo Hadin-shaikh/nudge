@@ -22,7 +22,7 @@ let appInstance = null;
 let aiInstance = null;
 let hybridModelInstance = null;
 let cloudModelInstance = null;
-let appCheckInitialized = false;
+let appCheckPromise = null;
 
 function getFirebaseApp() {
   if (!appInstance) {
@@ -56,30 +56,33 @@ async function exchangeDebugToken(debugToken) {
  * so it works cleanly inside a MV3 service worker.
  */
 export async function ensureAppCheck() {
-  const app = getFirebaseApp();
-  if (appCheckInitialized) return;
-  appCheckInitialized = true;
+  if (appCheckPromise) return appCheckPromise;
 
-  let debugToken =
-    typeof process !== "undefined" ? process.env?.FIREBASE_APPCHECK_DEBUG_TOKEN : undefined;
+  appCheckPromise = (async () => {
+    const app = getFirebaseApp();
+    let debugToken =
+      typeof process !== "undefined" ? process.env?.FIREBASE_APPCHECK_DEBUG_TOKEN : undefined;
 
-  if (!debugToken) {
-    try {
-      const localSecrets = await import("./local-secrets.js");
-      debugToken = localSecrets.APPCHECK_DEBUG_TOKEN;
-    } catch {
-      // No local-secrets.js present
+    if (!debugToken) {
+      try {
+        const localSecrets = await import("./local-secrets.js");
+        debugToken = localSecrets.APPCHECK_DEBUG_TOKEN;
+      } catch {
+        // No local-secrets.js present (e.g., release builds)
+      }
     }
-  }
 
-  if (!debugToken) return;
+    if (!debugToken) return;
 
-  initializeAppCheck(app, {
-    provider: new CustomProvider({
-      getToken: () => exchangeDebugToken(debugToken),
-    }),
-    isTokenAutoRefreshEnabled: true,
-  });
+    initializeAppCheck(app, {
+      provider: new CustomProvider({
+        getToken: () => exchangeDebugToken(debugToken),
+      }),
+      isTokenAutoRefreshEnabled: true,
+    });
+  })();
+
+  return appCheckPromise;
 }
 
 export function getModels() {
