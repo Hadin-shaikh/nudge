@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs && node scripts/publish.mjs",
     "build:release": "node scripts/build.mjs --release && node scripts/publish.mjs",
+    "build:web": "node scripts/build-web.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "repository": {

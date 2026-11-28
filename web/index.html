@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nudge — Learn words while you read</title>
+    <link rel="icon" type="image/png" href="./assets/icon-32.png" />
+    <link rel="stylesheet" href="./app.css" />
+  </head>
+  <body>
+    <!-- Screen 0: Editorial Landing Page -->
+    <section id="intro-screen" class="intro-screen" aria-labelledby="intro-title">
+      <div class="hero-stage">
+        <img
+          class="hero-bg-img"
+          src="./assets/landing/hero-backdrop.webp"
+          alt="Pastel watercolour illustration of Paris, Rome, Barcelona, the Taj Mahal and London beside a river with cherry blossom branches"
+        />
+        <div id="introPetals" class="intro-petals" aria-hidden="true"></div>
+        <div class="intro-shimmer" aria-hidden="true"></div>
+
+        <header class="hero-header">
+          <a href="#intro-screen" class="hero-brand-link" aria-label="Nudge Home">
+            <img src="./assets/landing/mascot.png" alt="" width="40" height="42" />
+            <span class="hero-brand-wordmark">Nudge</span>
+          </a>
+
+          <nav class="hero-nav" aria-label="Landing navigation">
+            <a href="#intro-screen" class="hero-nav-link active" data-landing-nav="home" data-go="home">Home</a>
+            <button type="button" class="hero-nav-link" data-landing-nav="languages" data-go="languages-grid">Languages</button>
+            <a href="#the-nudge-way" class="hero-nav-link" data-landing-nav="features" data-go="features">Features</a>
+            <a href="#about-section" class="hero-nav-link" data-landing-nav="about" data-go="about">About</a>
+            <button id="nav-login-btn" type="button" class="hero-get-started-btn" data-go="account">Get Started</button>
+          </nav>
+        </header>
+
+        <div class="hero-copy">
+          <h1 id="intro-title" class="hero-headline">
+            Learn
+            <span class="nudge-word" tabindex="0">
+              Languages<span class="nudge-bubble" role="tooltip">
+                <span class="nudge-bubble-tag">Japanese</span>
+                <span class="nudge-bubble-word">言語 · gengo</span>
+              </span> </span
+            >,<br />
+            <span class="hero-underline-wrap">
+              Explore
+              <span class="nudge-word" tabindex="0">
+                Cultures<span class="nudge-bubble" role="tooltip">
+                  <span class="nudge-bubble-tag">Japanese</span>
+                  <span class="nudge-bubble-word">文化 · bunka</span>
+                </span>
+              </span>
+              <svg class="hero-brush-underline" viewBox="0 0 320 16" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <path d="M4 11C96 4 216 3 316 9" stroke="#e6a8a8" stroke-width="5" stroke-linecap="round" />
+              </svg>
+            </span>
+          </h1>
+          <p class="hero-subtitle">A simple and thoughtful way to build real language skills.</p>
+          <div class="hero-cta-row">
+            <button id="get-started-btn" type="button" class="hero-btn-primary" data-go="workspace">
+              <span>Start Learning</span>
+              <span aria-hidden="true">→</span>
+            </button>
+            <button id="explore-langs-hotspot" type="button" class="hero-btn-outline" data-go="languages-grid">
+              Explore Languages
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-mascot-wrap" aria-hidden="true">
+          <div class="hero-mascot-shadow"></div>
+          <img class="hero-mascot-ledge" src="./assets/landing/mascot.png" alt="" />
+        </div>
+      </div>
+
+      <main id="the-nudge-way" class="nudge-way-section" aria-labelledby="nudge-way-heading">
+        <div class="nudge-way-head">
+          <p class="hero-kicker">THE NUDGE WAY</p>
+          <h2 id="nudge-way-heading" class="nudge-way-title">Learn naturally, at your own pace.</h2>
+          <p class="nudge-way-sub">A reading-first way to make a new language part of everyday life.</p>
+        </div>
+
+        <div class="nudge-way-grid">
+          <article class="nudge-way-card">
+            <div class="nudge-way-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </div>
+            <h3>Read</h3>
+            <p>Discover stories designed around your learning level.</p>
+          </article>
+
+          <article class="nudge-way-card">
+            <div class="nudge-way-icon" aria-hidden="true">✦</div>
+            <h3>Understand</h3>
+            <p>Explore words in context, with explanations that make sense.</p>
+          </article>
+
+          <article class="nudge-way-card">
+            <div class="nudge-way-icon" aria-hidden="true">♡</div>
+            <h3>Remember</h3>
+            <p>Build a personal vocabulary collection and see your progress.</p>
+          </article>
+        </div>
+      </main>
+
+      <footer id="about-section" class="nudge-way-footer">
+        <p>Nudge — Language, Naturally · A calmer way to learn through reading.</p>
+      </footer>
+    </section>
+
+    <!-- Standalone Explore All 15 Languages / Onboarding View -->
+    <section id="wizard-screen" class="wizard-screen" hidden aria-labelledby="wizard-title">
+      <header class="explore-topbar">
+        <a href="#intro-screen" id="wizard-brand-home" class="brand brand-link">
+          <img src="./assets/logo.png" alt="" class="brand-logo" width="40" height="40" />
+          <strong class="brand-wordmark">Nudge</strong>
+        </a>
+
+        <nav class="explore-topbar-nav" aria-label="Language view navigation">
+          <button id="wizard-home-link" type="button" class="hero-nav-link">Home</button>
+          <button id="wizard-features-link" type="button" class="hero-nav-link">Features</button>
+        </nav>
+
+        <div class="explore-topbar-auth">
+          <button id="wizard-login-btn" type="button" class="nav-pill-outline">Log In</button>
+          <button id="wizard-signup-btn" type="button" class="nav-pill-solid">Sign Up</button>
+          <button id="wizard-skip" type="button" class="text-link-btn" hidden>Skip to workspace</button>
+        </div>
+      </header>
+
+      <main class="explore-page-shell">
+        <div class="explore-header-row">
+          <div>
+            <p id="wizard-kicker" class="hero-kicker">CHOOSE YOUR NEXT CHAPTER</p>
+            <h2 id="wizard-title" class="explore-page-title">Explore All 15 Languages</h2>
+            <p id="wizard-subtitle" class="explore-page-sub">
+              Choose the language you want to learn. You can change it later.
+            </p>
+          </div>
+          <button id="wizard-back-home-btn" type="button" class="outline-pill-btn">← Back to home</button>
+        </div>
+
+        <div class="wizard-viewport">
+          <div class="wizard-panel is-active" data-step="1">
+            <div id="wizard-language-grid" class="language-grid" role="radiogroup" aria-label="Target language"></div>
+          </div>
+
+          <div class="wizard-panel" data-step="2" hidden>
+            <div class="wizard-card">
+              <div class="step-stack">
+                <div>
+                  <label class="field-label">Your current level</label>
+                  <p class="panel-desc">Controls word difficulty and how many highlights a page can show.</p>
+                  <div id="wizard-level-group" class="segmented" role="radiogroup" aria-label="Proficiency level">
+                    <button type="button" class="seg-btn" data-value="Beginner">Beginner (1–25)</button>
+                    <button type="button" class="seg-btn" data-value="Intermediate">Intermediate (26–75)</button>
+                    <button type="button" class="seg-btn" data-value="Advanced">Advanced (75–150)</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label">What to focus on</label>
+                  <p class="panel-desc">Tell Nudge which kind of words and patterns to surface first.</p>
+                  <div id="wizard-focus-group" class="segmented" role="radiogroup" aria-label="Learning focus">
+                    <button type="button" class="seg-btn" data-value="Vocab">Vocab</button>
+                    <button type="button" class="seg-btn" data-value="Grammar">Grammar</button>
+                    <button type="button" class="seg-btn" data-value="Phrases">Phrases</button>
+                    <button type="button" class="seg-btn" data-value="All">All</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wizard-panel" data-step="3" hidden>
+            <div class="wizard-card">
+              <div id="wizard-summary" class="choice-summary">
+                <div><span>Language</span><b id="summary-lang">Japanese</b></div>
+                <div><span>Level</span><b id="summary-level">Beginner</b></div>
+                <div><span>Focus</span><b id="summary-focus">All</b></div>
+              </div>
+
+              <div class="limits-row">
+                <label class="limit-field">
+                  <span class="field-label">Highlights per page <span id="wizard-range-hint" class="range-hint">(1–25)</span></span>
+                  <input id="wizard-highlights" class="number-input" type="number" min="1" max="150" value="10" />
+                </label>
+                <label class="limit-field">
+                  <span class="field-label">Max per day</span>
+                  <input id="wizard-max-day" class="number-input" type="number" min="1" max="1000" value="200" />
+                </label>
+              </div>
+              <p class="panel-desc wizard-help">
+                You can adjust these limits or pause Nudge on any website whenever you want.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="explore-footer-row">
+          <span class="explore-selected-text">Selected: <strong id="wizard-selected-lang">Japanese</strong></span>
+          <div class="wizard-actions">
+            <button id="wizard-back" type="button" class="ghost-btn" hidden>Back</button>
+            <button id="wizard-next" type="button" class="cta-btn wizard-cta">Continue →</button>
+            <button id="wizard-save" type="button" class="cta-btn wizard-cta" hidden>Save and open workspace</button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- Main Dashboard Shell -->
+    <div id="dashboard-shell" class="app-shell shell" hidden>
+      <aside class="sidebar">
+        <div class="brand">
+          <img src="./assets/logo-hq.jpg" alt="" class="brand-logo" width="40" height="40" />
+          <strong class="brand-wordmark">Nudge</strong>
+        </div>
+
+        <nav class="side-nav nav" aria-label="Workspace sections">
+          <button type="button" class="nav-btn active" data-tab="overview" title="Overview">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5" />
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+              <path d="M9.5 21v-6.5h5V21" />
+            </svg>
+            <span>Overview</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="test" title="Practice test">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+              <path d="M14 3v5h5" />
+              <path d="M9 13h6" />
+              <path d="M9 17h4" />
+            </svg>
+            <span>Practice test</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="saved" title="Saved words">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" />
+            </svg>
+            <span>Saved words</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="sites" title="Blocked sites">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m6.5 6.5 11 11" />
+            </svg>
+            <span>Blocked sites</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="settings" title="Preferences">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <circle cx="9" cy="7" r="2" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <circle cx="15" cy="12" r="2" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+              <circle cx="10" cy="17" r="2" />
+            </svg>
+            <span>Preferences</span>
+          </button>
+          <button type="button" class="nav-btn" data-tab="account" title="Account">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="9.5" r="3" />
+              <path d="M6.8 18.2a6.5 6.5 0 0 1 10.4 0" />
+            </svg>
+            <span>Account</span>
+          </button>
+        </nav>
+
+        <div class="side-footer">
+          <button id="rerun-intro-btn" type="button" class="ghost-btn full-width" title="Run setup again">
+            <span>Run setup again</span>
+          </button>
+        </div>
+
+        <div
+          class="sidebar-resizer"
+          id="sidebar-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+        ></div>
+      </aside>
+
+      <main class="dash-main main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <div id="dash-lang-eyebrow" class="eyebrow">HINDI · हिन्दी</div>
+            <h1 id="dash-tab-heading" class="dash-title">Learn a language as you read.</h1>
+            <p id="dash-subtitle" class="dash-subtitle">Build vocabulary naturally, one story at a time.</p>
+            <p id="dash-ja-bar" class="dash-greeting" lang="ja" hidden>こんにちは — 日本語を、自然に。</p>
+          </div>
+          <div class="topbar-actions">
+            <span id="dash-active-pill" class="dash-status-text">Japanese · Beginner</span>
+            <button id="dash-switch-lang-btn" type="button" class="secondary-btn compact-pill">Switch language</button>
+            <span id="save-status" class="save-status" role="status" aria-live="polite">Saved</span>
+          </div>
+        </header>
+
+        <!-- Tab: Overview -->
+        <section id="tab-overview" class="tab-panel active">
+          <div id="themeBanner" class="theme-banner heritage-live theme-japanese">
+            <canvas id="bannerFx" class="banner-fx" aria-hidden="true"></canvas>
+            <div class="banner-inner">
+              <div class="banner-kicker">CULTURAL WORKSPACE</div>
+              <div id="themeLabel" class="banner-title">Japanese · 日本語</div>
+              <div id="themeSub" class="banner-sub">Kyoto, sakura and gentle everyday reading</div>
+            </div>
+            <div class="banner-right">
+              <div id="themeSymbol" class="banner-symbol" aria-hidden="true">🌸</div>
+            </div>
+          </div>
+
+          <div class="stats" aria-label="Reading statistics">
+            <div class="stat-card">
+              <span class="stat-label">Highlights / page</span>
+              <strong id="stat-highlights" class="stat-value">10</strong>
+              <small class="stat-caption">Per webpage</small>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Saved words</span>
+              <strong id="stat-saved" class="stat-value">0</strong>
+              <small class="stat-caption">Words in your collection</small>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Daily limit</span>
+              <strong id="stat-daily" class="stat-value">200</strong>
+              <small class="stat-caption">Daily highlight budget</small>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <section class="panel-card reading-panel">
+              <div class="panel-head">
+                <div class="eyebrow">Today's rhythm</div>
+                <h2 class="panel-title">Your reading rhythm</h2>
+              </div>
+              <div class="reading-card">
+                <div class="reading-head">
+                  <div>
+                    <p id="dash-summary-sentence" class="summary-sentence">
+                      Showing up to 10 highlights per page and 200 per day, with 0 saved words.
+                    </p>
+                  </div>
+                  <img class="dash-mascot" src="./assets/landing/mascot.png" alt="Nudge mascot" />
+                </div>
+                <div class="reading-actions">
+                  <button type="button" class="cta-btn compact" data-jump-tab="test">Open Practice Test →</button>
+                  <button type="button" class="secondary-btn" data-jump-tab="settings">Adjust Preferences</button>
+                </div>
+              </div>
+              <div class="rhythm-rows">
+                <div class="rhythm-row">
+                  <span>Active language</span>
+                  <strong id="rhythm-lang">Japanese</strong>
+                </div>
+                <div class="rhythm-row">
+                  <span>Difficulty level</span>
+                  <strong id="rhythm-level">Beginner</strong>
+                </div>
+                <div class="rhythm-row">
+                  <span>Today's status</span>
+                  <strong id="rhythm-status">Ready to read</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="word-card">
+              <div class="word-card-sheen" aria-hidden="true"></div>
+              <div class="word-card-head">
+                <div class="panel-head">
+                  <div class="eyebrow">Word explorer</div>
+                  <h2 class="panel-title">Hover card preview</h2>
+                  <p class="panel-desc">Try Speak, Save, and Explain more in your selected language.</p>
+                </div>
+                <img class="dash-mascot" src="./assets/landing/mascot.png" alt="Nudge mascot" />
+              </div>
+              <div id="preview-card" class="preview-flat"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Tab: Saved Words -->
+        <section id="tab-saved" class="tab-panel" hidden>
+          <section class="panel-card">
+            <div class="panel-head saved-head-row">
+              <div>
+                <h2 class="panel-title">Saved words and phrases</h2>
+                <p class="panel-desc">Cards you saved from hover nudges while browsing.</p>
+              </div>
+              <div class="saved-export-actions">
+                <button id="export-csv-btn" type="button" class="secondary-btn compact-pill" disabled>Export CSV</button>
+                <button id="export-tsv-btn" type="button" class="secondary-btn compact-pill" disabled>Export Anki TSV</button>
+              </div>
+            </div>
+            <ul id="saved-list" class="saved-list" aria-live="polite"></ul>
+            <div id="saved-empty" class="fumi-empty">
+              <div class="mz">
+                <img src="./assets/ref-12.webp" alt="Fumi reading a book" class="fumi-empty-img" width="110" height="110" />
+                <span class="mz-eye left"></span>
+                <span class="mz-eye right"></span>
+              </div>
+              <p class="empty-text">No saved words yet. Hover any highlight on a page and click Save.</p>
+            </div>
+          </section>
+        </section>
+
+        <!-- Tab: Blocked Sites -->
+        <section id="tab-sites" class="tab-panel" hidden>
+          <section class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Blocked sites</h2>
+              <p class="panel-desc">Nudge stays silent on these domains.</p>
+            </div>
+            <form id="blocked-form" class="blocked-form" novalidate>
+              <input
+                id="blocked-input"
+                class="text-input"
+                type="text"
+                placeholder="e.g. docs.google.com or mail.google.com"
+                autocomplete="off"
+                aria-label="Domain to block"
+              />
+              <button type="submit" class="cta-btn compact">Add site</button>
+            </form>
+            <p id="blocked-error" class="error-text" hidden></p>
+            <ul id="blocked-list" class="blocked-list" aria-live="polite"></ul>
+            <div id="blocked-empty" class="fumi-empty">
+              <div class="mz">
+                <img src="./assets/ref-14.webp" alt="Fumi sleeping peacefully" class="fumi-empty-img" width="110" height="110" />
+                <span class="mz-eye left"></span>
+                <span class="mz-eye right"></span>
+              </div>
+              <p class="empty-text">No paused or blocked sites yet.</p>
+            </div>
+          </section>
+        </section>
+
+        <!-- Tab: Preferences -->
+        <section id="tab-settings" class="tab-panel" hidden>
+          <div class="settings-grid">
+            <section class="panel-card span-two target-lang-panel">
+              <div class="panel-head">
+                <h2 class="panel-title">Target language</h2>
+                <p class="panel-desc">Choose the language Nudge teaches while you browse.</p>
+              </div>
+              <div id="language-grid" class="language-grid" role="radiogroup" aria-label="Target language"></div>
+            </section>
+
+            <section class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Proficiency level</h2>
+                <p class="panel-desc">Controls complexity and highlight range.</p>
+              </div>
+              <div id="level-group" class="segmented" role="radiogroup" aria-label="Proficiency level">
+                <button type="button" class="seg-btn" data-value="Beginner">Beginner</button>
+                <button type="button" class="seg-btn" data-value="Intermediate">Intermediate</button>
+                <button type="button" class="seg-btn" data-value="Advanced">Advanced</button>
+              </div>
+            </section>
+
+            <section class="panel-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Learning focus</h2>
+                <p class="panel-desc">Choose what Nudge highlights first.</p>
+              </div>
+              <div id="focus-group" class="segmented" role="radiogroup" aria-label="Learning focus">
+                <button type="button" class="seg-btn" data-value="Vocab">Vocab</button>
+                <button type="button" class="seg-btn" data-value="Grammar">Grammar</button>
+                <button type="button" class="seg-btn" data-value="Phrases">Phrases</button>
+                <button type="button" class="seg-btn" data-value="All">All</button>
+              </div>
+            </section>
+
+            <section class="panel-card span-two">
+              <div class="panel-head">
+                <h2 class="panel-title">Comfort limits</h2>
+                <p class="panel-desc">Keep nudges balanced while you read.</p>
+              </div>
+              <div class="limits-row">
+                <label class="limit-field">
+                  <span class="field-label">Highlights per page <span id="highlights-range-hint" class="range-hint">(1–25)</span></span>
+                  <input id="highlights-per-page" class="number-input" type="number" min="1" max="150" value="10" />
+                </label>
+                <label class="limit-field">
+                  <span class="field-label">Max per day</span>
+                  <input id="max-per-day" class="number-input" type="number" min="1" max="1000" value="200" />
+                </label>
+                <button id="save-settings-btn" type="button" class="cta-btn compact">Save settings</button>
+              </div>
+            </section>
+
+            <section class="panel-card span-two" id="consent-settings-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Page reading &amp; AI privacy</h2>
+                <p class="panel-desc">
+                  Nudge reads short visible English snippets (up to ~1,400 characters) on non-private pages to suggest vocabulary.
+                  Private, banking, password, and blocked pages are skipped. Snippets run on-device when Chrome's built-in AI is
+                  available, or via Google Gemini (Firebase AI Logic) otherwise. Settings and saved words stay in Chrome storage
+                  (and your signed-in account if you choose Sync).
+                </p>
+              </div>
+              <div class="consent-pref-row">
+                <span id="consent-status-badge" class="test-source-badge">Disabled</span>
+                <button id="consent-toggle-btn" type="button" class="secondary-btn compact-pill">Enable page reading</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Tab: Live Article Sandbox (Web Demo) -->
+        <section id="tab-sandbox" class="tab-panel" hidden>
+          <section class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Live Article Sandbox</h2>
+              <p class="panel-desc">Choose a sample English article or paste your own text, then hover highlights to test Nudge's heritage hover cards, audio, Save, and Explain more.</p>
+            </div>
+            <div class="limits-row" style="margin-bottom: 12px;">
+              <label class="limit-field">
+                <span class="field-label">Sample article</span>
+                <select id="sandbox-sample-select" class="text-input">
+                  <option value="tea">Morning Tea Rituals</option>
+                  <option value="florence">Walking Through Florence</option>
+                  <option value="science">How Curiosity Drives Discovery</option>
+                </select>
+              </label>
+              <button id="sandbox-analyze-btn" type="button" class="cta-btn compact">Analyze &amp; Highlight</button>
+            </div>
+            <textarea id="sandbox-input" class="text-input test-textarea" rows="4" placeholder="Paste any English paragraph here..."></textarea>
+            <p id="sandbox-status" class="empty-text" style="margin: 10px 0;"></p>
+            <div id="sandbox-article" class="sandbox-article"></div>
+            <div id="sandbox-hover-card" class="sandbox-hover-card" hidden>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                <strong id="sandbox-card-phrase"></strong>
+                <span id="sandbox-card-source" class="test-source-badge">Cloud</span>
+              </div>
+              <div id="sandbox-card-translation" style="font-size:22px;font-weight:700;color:var(--wine);margin-bottom:6px;"></div>
+              <p id="sandbox-card-why" style="margin:0 0 4px;font-size:13.5px;"></p>
+              <p id="sandbox-card-rule" style="margin:0 0 8px;font-size:13px;color:var(--muted);"></p>
+              <p id="sandbox-card-example" style="margin:0 0 10px;font-size:13px;background:rgba(255,255,255,0.75);padding:8px 10px;border-radius:10px;"></p>
+              <p id="sandbox-card-explain-box" style="margin:0 0 10px;font-size:13px;background:rgba(255,255,255,0.88);padding:8px 10px;border-radius:10px;" hidden></p>
+              <div class="preview-actions">
+                <button id="sandbox-card-speak" type="button" class="secondary-btn compact-pill">Speak</button>
+                <button id="sandbox-card-save" type="button" class="secondary-btn compact-pill">Save</button>
+                <button id="sandbox-card-explain" type="button" class="cta-btn compact">Explain more</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- Tab: Practice Test -->
+        <section id="tab-test" class="tab-panel" hidden>
+          <section class="panel-card">
+            <div class="panel-head test-head">
+              <div>
+                <h2 class="panel-title">Writing &amp; level test</h2>
+                <p class="panel-desc">Write anything in your target language or answer an AI prompt at your level.</p>
+              </div>
+              <div class="test-controls-bar">
+                <div class="test-mode-group" role="group" aria-label="Practice mode">
+                  <button type="button" class="test-mode-btn active" data-test-mode="translate" aria-pressed="true">Translate</button>
+                  <button type="button" class="test-mode-btn" data-test-mode="reply" aria-pressed="false">Free reply</button>
+                  <button type="button" class="test-mode-btn" data-test-mode="review" aria-pressed="false">Review saved</button>
+                </div>
+                <div class="test-prompt-actions">
+                  <button id="test-saved-chip" type="button" class="test-toggle-pill" aria-pressed="false">
+                    <span class="toggle-dot" aria-hidden="true"></span>
+                    <span>Use saved word</span>
+                  </button>
+                  <button id="test-new-prompt-btn" type="button" class="secondary-btn">New prompt</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="test-writing-panel">
+              <div id="test-prompt-box" class="test-prompt-box" hidden>
+                <span id="test-saved-word-badge" class="test-saved-word-badge" hidden></span>
+                <strong id="test-prompt-text"></strong>
+                <div class="test-hint-row">
+                  <div class="test-prompt-toggles">
+                    <button id="test-hint-toggle" type="button" class="text-link-btn test-hint-btn" hidden>Show hint</button>
+                    <button id="test-translate-prompt-toggle" type="button" class="text-link-btn test-hint-btn" hidden>Translate prompt</button>
+                  </div>
+                  <span id="test-prompt-hint" class="test-prompt-hint" hidden></span>
+                  <span id="test-prompt-translation" class="test-prompt-hint" hidden></span>
+                </div>
+              </div>
+
+              <label class="field-label" for="test-answer-input">Your writing</label>
+              <textarea
+                id="test-answer-input"
+                class="text-input test-textarea"
+                rows="4"
+                placeholder="Write a sentence or paragraph in your target language..."
+              ></textarea>
+
+              <div class="preview-actions">
+                <button id="test-check-btn" type="button" class="cta-btn compact">Check my writing</button>
+                <button id="test-clear-btn" type="button" class="secondary-btn">Clear</button>
+              </div>
+              <div class="test-error-row">
+                <p id="test-error" class="error-text" hidden></p>
+                <button id="test-retry-btn" type="button" class="secondary-btn compact-pill" hidden>Retry</button>
+              </div>
+
+              <div id="test-result" class="test-result" hidden>
+                <div class="test-score-row">
+                  <span class="test-score-label">Accuracy</span>
+                  <strong id="test-accuracy" class="test-accuracy">0%</strong>
+                  <span id="test-source-badge" class="test-source-badge" hidden>Cloud</span>
+                </div>
+                <div class="test-corrected-box">
+                  <span id="test-corrected-label" class="field-label">Natural translation</span>
+                  <p id="test-corrected" class="test-corrected-text"></p>
+                  <button id="test-speak-btn" type="button" class="secondary-btn">Speak correction</button>
+                </div>
+                <div id="test-mistakes-wrap" class="test-mistakes-wrap">
+                  <span class="field-label">Mistakes &amp; fixes</span>
+                  <ul id="test-mistakes-list" class="test-mistakes-list"></ul>
+                </div>
+                <div class="test-guide-box">
+                  <span class="field-label">How to solve them</span>
+                  <ul id="test-guide-list" class="test-guide-list"></ul>
+                </div>
+              </div>
+            </div>
+
+            <div id="test-review-panel" class="test-review-panel" hidden>
+              <p id="review-empty" class="empty-text" hidden>
+                No saved words yet. Hover any highlight on a webpage and click Save to build your review deck.
+              </p>
+              <div id="review-card" class="review-card" hidden>
+                <div class="review-meta-row">
+                  <span id="review-progress" class="saved-lang">1 / 1</span>
+                  <button id="review-speak-btn" type="button" class="secondary-btn compact-pill">Speak</button>
+                </div>
+                <p id="review-front-word" class="review-front-word"></p>
+                <button id="review-reveal-btn" type="button" class="cta-btn compact">Reveal answer</button>
+                <div id="review-answer-box" class="review-answer-box" hidden>
+                  <p id="review-back-phrase" class="review-back-phrase"></p>
+                  <p id="review-back-note" class="saved-rule"></p>
+                  <p id="review-back-example" class="saved-example"></p>
+                  <div class="preview-actions">
+                    <button id="review-again-btn" type="button" class="secondary-btn">Again</button>
+                    <button id="review-got-it-btn" type="button" class="cta-btn compact">Got it</button>
+                  </div>
+                </div>
+              </div>
+              <div id="review-done" class="review-done" hidden>
+                <p id="review-done-text" class="summary-sentence"></p>
+                <button id="review-restart-btn" type="button" class="cta-btn compact">Review again</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- Tab: Account (Cloud Sync) -->
+        <section id="tab-account" class="tab-panel" hidden>
+          <section class="panel-card">
+            <div class="panel-head">
+              <h2 class="panel-title">Account &amp; cloud sync</h2>
+              <p class="panel-desc">Sign in to back up and sync your preferences and word bank across devices.</p>
+            </div>
+
+            <div id="account-signed-out">
+              <button id="google-signin-btn" type="button" class="cta-btn compact">
+                Continue with Google
+              </button>
+
+              <form id="email-auth-form" class="auth-form" novalidate>
+                <div class="limits-row">
+                  <label class="limit-field">
+                    <span class="field-label">Email</span>
+                    <input id="auth-email" class="text-input" type="email" placeholder="you@example.com" required />
+                  </label>
+                  <label class="limit-field">
+                    <span class="field-label">Password</span>
+                    <input id="auth-password" class="text-input" type="password" placeholder="At least 6 characters" required />
+                  </label>
+                </div>
+                <div class="preview-actions">
+                  <button id="email-signin-btn" type="submit" class="cta-btn compact">Log in</button>
+                  <button id="email-signup-btn" type="button" class="secondary-btn">Sign up</button>
+                  <button id="forgot-password-btn" type="button" class="text-link-btn">Forgot password?</button>
+                </div>
+              </form>
+            </div>
+
+            <div id="account-signed-in" hidden>
+              <p id="account-user-summary" class="summary-sentence"></p>
+              <div class="preview-actions">
+                <button id="sync-now-btn" type="button" class="cta-btn compact">Sync now</button>
+                <button id="signout-btn" type="button" class="secondary-btn">Sign out</button>
+                <button id="delete-account-btn" type="button" class="secondary-btn danger-btn">Delete my data &amp; account</button>
+              </div>
+            </div>
+
+            <p id="auth-status" class="empty-text" hidden></p>
+            <p id="auth-error" class="error-text" hidden></p>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div id="consent-modal" class="consent-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="consent-modal-title" hidden>
+      <div class="consent-modal-card">
+        <p class="hero-kicker">PRIVACY &amp; CONSENT</p>
+        <h2 id="consent-modal-title" class="panel-title">Before Nudge reads webpages</h2>
+        <p class="panel-desc">
+          To highlight words while you browse, Nudge needs your permission to read short visible English snippets (up to ~1,400 characters) on public webpages.
+        </p>
+        <ul class="consent-list">
+          <li><strong>What is read:</strong> Visible English paragraphs on non-private pages. Banking, login, password fields, localhost, and sites you block are skipped.</li>
+          <li><strong>Where it goes:</strong> Processed on-device with Chrome's built-in AI when supported, or sent to Google Gemini via Firebase AI Logic when cloud inference is needed.</li>
+          <li><strong>What is stored:</strong> Your preferences, saved words, and daily count are stored locally in Chrome (and synced only if you sign in).</li>
+        </ul>
+        <div class="consent-modal-actions">
+          <button id="consent-accept-btn" type="button" class="cta-btn compact">Accept &amp; enable reading</button>
+          <button id="consent-decline-btn" type="button" class="secondary-btn">Decline (keep scanning off)</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="./chrome-shim.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
