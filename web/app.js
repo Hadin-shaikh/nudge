@@ -39160,9 +39160,15 @@ async function tryOnDevicePrompt(promptText, signal) {
     return null;
   }
   try {
-    const avail = await api.availability();
+    const avail = await Promise.race([
+      api.availability(),
+      new Promise((resolve) => setTimeout(() => resolve("unavailable"), 400))
+    ]);
     if (avail !== "available" && avail !== "readily") return null;
-    const session = await api.create({ signal });
+    const session = await Promise.race([
+      api.create({ signal }),
+      new Promise((_2, reject) => setTimeout(() => reject(new Error("On-device session timeout")), 2500))
+    ]);
     try {
       const text = await session.prompt(promptText, { signal });
       return { text: String(text || "").trim(), source: "On-device" };
@@ -39207,10 +39213,10 @@ async function generateDirect(promptText, { json = false, maxOutputTokens = 700 
       const model = getWebCloudModel();
       const generationConfig = { maxOutputTokens };
       if (json) generationConfig.responseMimeType = "application/json";
-      const res = await model.generateContent(
-        { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig },
-        { signal }
-      );
+      const res = await model.generateContent({
+        contents: [{ role: "user", parts: [{ text: promptText }] }],
+        generationConfig
+      });
       return { text: res.response.text().trim(), source: "Cloud" };
     });
   } catch (err) {
@@ -39271,8 +39277,11 @@ async function generateTestPrompt(settings = {}, options = {}) {
   const level = settings?.level || "Beginner";
   const mode = options?.mode === "reply" ? "reply" : "translate";
   const savedCard = options?.savedCard || null;
-  const savedDirective = savedCard?.phrase ? `Include the concept "${savedCard.phrase}" (${savedCard.translation || ""}).` : "";
-  const prompt = mode === "reply" ? `Generate 1 short ${level} conversational prompt in ${targetLanguage} (1 sentence) for a learner to reply to, plus a brief English hint and English translation. ${savedDirective} Return JSON ONLY: {"promptText":"<${targetLanguage}>","promptTranslation":"<English>","hint":"<English>"}` : `Generate 1 short ${level} English sentence (6-14 words) for the learner to translate into ${targetLanguage}, plus a brief English grammar/vocab hint. ${savedDirective} Return JSON ONLY: {"promptText":"<English>","hint":"<English>"}`;
+  const savedWord = typeof options?.savedWord === "string" ? options.savedWord.trim() : "";
+  const prev = Array.isArray(options?.previousPrompts) ? options.previousPrompts.slice(-4) : [];
+  const savedDirective = savedCard?.phrase ? `Include the concept "${savedCard.phrase}" (${savedCard.translation || ""}).` : savedWord ? `Include the word or concept "${savedWord}".` : "";
+  const avoidDirective = prev.length ? `Do NOT repeat these previous prompts: ${JSON.stringify(prev)}.` : "";
+  const prompt = mode === "reply" ? `Generate 1 short ${level} conversational prompt in ${targetLanguage} (1 sentence) for a learner to reply to, plus a brief English hint and English translation. ${savedDirective} ${avoidDirective} Return JSON ONLY: {"promptText":"<${targetLanguage}>","promptTranslation":"<English>","hint":"<English>"}` : `Generate 1 short ${level} English sentence (6-14 words) for the learner to translate into ${targetLanguage}, plus a brief English grammar/vocab hint. ${savedDirective} ${avoidDirective} Return JSON ONLY: {"promptText":"<English>","hint":"<English>"}`;
   const { text: raw, source } = await generateDirect(prompt, { json: true, maxOutputTokens: 240 });
   const parsed = parseJsonObj(raw);
   return {

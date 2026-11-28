@@ -168,6 +168,7 @@
       }
       return { ok: false, error: `Unknown message type: ${message.type}` };
     } catch (err) {
+      console.error("[Nudge Web AI]", message.type, err);
       return { ok: false, error: err?.message || "AI request failed." };
     }
   }
