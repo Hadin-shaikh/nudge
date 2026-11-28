@@ -10,6 +10,60 @@ import {
 import { isEnglishText } from "../src/shared/languageDetect.js";
 import { parseAndValidateCards, stripMarkdownFences } from "../src/ai/index.js";
 import { makeCacheKey, sha256Hex } from "../src/background/index.js";
+import {
+  exportSavedCardsCsv,
+  exportSavedCardsTsv,
+  sanitizeSpreadsheetCell,
+} from "../src/shared/exportCards.js";
+
+test("exportSavedCardsCsv and exportSavedCardsTsv escape formulas, quotes, tabs, newlines, and Unicode", () => {
+  assert.equal(sanitizeSpreadsheetCell("=SUM(A1:A2)"), "'=SUM(A1:A2)");
+  assert.equal(sanitizeSpreadsheetCell("+1+1"), "'+1+1");
+  assert.equal(sanitizeSpreadsheetCell("-cmd"), "'-cmd");
+  assert.equal(sanitizeSpreadsheetCell("@import"), "'@import");
+
+  const cards = [
+    {
+      phrase: 'say "hello",\nfriend',
+      translation: "مرحبا",
+      rule: "=HYPERLINK(\"http://evil\")",
+      example: "Line1\tLine2",
+      exampleTranslation: "س1",
+      language: "ar",
+    },
+    {
+      phrase: "morning",
+      translation: "朝 · あさ",
+      rule: "Noun",
+      example: "Good morning",
+      exampleTranslation: "おはようございます",
+      language: "ja",
+    },
+    {
+      phrase: "namaste",
+      translation: "नमस्ते",
+      rule: "Greeting",
+      example: "",
+      language: "hi",
+    },
+  ];
+
+  const csv = exportSavedCardsCsv(cards);
+  assert.equal(csv.startsWith("\uFEFF"), true);
+  assert.equal(csv.includes('""hello""'), true);
+  assert.equal(csv.includes("'=HYPERLINK("), true);
+  assert.equal(csv.includes("مرحبا"), true);
+  assert.equal(csv.includes("朝 · あさ"), true);
+  assert.equal(csv.includes("नमस्ते"), true);
+
+  const tsv = exportSavedCardsTsv(cards);
+  const lines = tsv.split("\n");
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0].split("\t").length, 3);
+  assert.equal(lines[0].includes("'=HYPERLINK("), true);
+  assert.equal(lines[1].includes("朝 · あさ"), true);
+  assert.equal(lines[2].includes("नमस्ते"), true);
+});
 
 test("DEFAULT_SETTINGS gates scanning on explicit consent", () => {
   assert.equal(DEFAULT_SETTINGS.consentGranted, false);

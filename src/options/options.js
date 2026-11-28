@@ -4,6 +4,7 @@ import "./options.css";
 
 import { LANGUAGES, THEMES, LANGUAGE_PHOTOS, applyTheme } from "../shared/themes.js";
 import { canSpeakLanguage, speakText } from "../shared/speech.js";
+import { exportSavedCardsCsv, exportSavedCardsTsv } from "../shared/exportCards.js";
 import {
   LEVEL_LIMITS,
   getSettings,
@@ -614,6 +615,10 @@ async function renderSavedCards() {
   syncDashboardHeader();
   savedList.innerHTML = "";
   savedEmpty.hidden = cards.length > 0;
+  const exportCsvBtn = document.getElementById("export-csv-btn");
+  const exportTsvBtn = document.getElementById("export-tsv-btn");
+  if (exportCsvBtn) exportCsvBtn.disabled = cards.length === 0;
+  if (exportTsvBtn) exportTsvBtn.disabled = cards.length === 0;
 
   for (const item of cards) {
     const li = document.createElement("li");
@@ -963,6 +968,37 @@ function bindEvents() {
       if (consentModal) consentModal.hidden = true;
       syncConsentUI();
       flashSaved(nextGranted ? "Page reading enabled" : "Page reading disabled");
+    });
+  }
+
+  const triggerDownload = (content, filename, mimeType) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const exportCsvBtn = document.getElementById("export-csv-btn");
+  const exportTsvBtn = document.getElementById("export-tsv-btn");
+  if (exportCsvBtn) {
+    exportCsvBtn.addEventListener("click", async () => {
+      const cards = await getSavedCards();
+      if (!cards.length) return;
+      triggerDownload(exportSavedCardsCsv(cards), "nudge-saved-words.csv", "text/csv;charset=utf-8");
+      flashSaved("Exported CSV");
+    });
+  }
+  if (exportTsvBtn) {
+    exportTsvBtn.addEventListener("click", async () => {
+      const cards = await getSavedCards();
+      if (!cards.length) return;
+      triggerDownload(exportSavedCardsTsv(cards), "nudge-anki-deck.tsv", "text/tab-separated-values;charset=utf-8");
+      flashSaved("Exported Anki TSV");
     });
   }
 

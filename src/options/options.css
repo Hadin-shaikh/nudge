@@ -2723,6 +2723,20 @@ a {
   flex-wrap: wrap;
 }
 
+.saved-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.saved-export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Account Form */
 .auth-form {
   margin-top: 16px;

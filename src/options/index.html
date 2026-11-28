@@ -387,9 +387,15 @@
         <!-- Tab: Saved Words -->
         <section id="tab-saved" class="tab-panel" hidden>
           <section class="panel-card">
-            <div class="panel-head">
-              <h2 class="panel-title">Saved words and phrases</h2>
-              <p class="panel-desc">Cards you saved from hover nudges while browsing.</p>
+            <div class="panel-head saved-head-row">
+              <div>
+                <h2 class="panel-title">Saved words and phrases</h2>
+                <p class="panel-desc">Cards you saved from hover nudges while browsing.</p>
+              </div>
+              <div class="saved-export-actions">
+                <button id="export-csv-btn" type="button" class="secondary-btn compact-pill" disabled>Export CSV</button>
+                <button id="export-tsv-btn" type="button" class="secondary-btn compact-pill" disabled>Export Anki TSV</button>
+              </div>
             </div>
             <ul id="saved-list" class="saved-list" aria-live="polite"></ul>
             <div id="saved-empty" class="fumi-empty">
