@@ -13,6 +13,7 @@ import {
   saveCard,
   removeSavedCard,
   makeCardId,
+  getDailyHighlightCount,
 } from "../shared/storage.js";
 import {
   onUserAuthChanged,
@@ -556,8 +557,10 @@ function syncDashboardHeader() {
   }
   const rhythmLangEl = document.getElementById("rhythm-lang");
   const rhythmLevelEl = document.getElementById("rhythm-level");
+  const rhythmStatusEl = document.getElementById("rhythm-status");
   if (rhythmLangEl) rhythmLangEl.textContent = theme.name;
   if (rhythmLevelEl) rhythmLevelEl.textContent = currentSettings.level;
+  if (rhythmStatusEl) rhythmStatusEl.textContent = `${dailyUsedCount} / ${currentSettings.maxPerDay} today`;
 
   const banner = document.getElementById("themeBanner");
   const labelEl = document.getElementById("themeLabel");
@@ -1474,14 +1477,37 @@ function bindEvents() {
   });
 }
 
+let dailyUsedCount = 0;
+
+async function refreshDailyUsage() {
+  dailyUsedCount = await getDailyHighlightCount();
+  const rhythmStatusEl = document.getElementById("rhythm-status");
+  if (rhythmStatusEl && currentSettings) {
+    rhythmStatusEl.textContent = `${dailyUsedCount} / ${currentSettings.maxPerDay} today`;
+  }
+}
+
 async function init() {
   currentSettings = await getSettings();
+  dailyUsedCount = await getDailyHighlightCount();
   applyTheme(currentSettings.language);
   bindEvents();
   syncAllUI();
   renderBlockedSites(currentSettings.blockedSites);
   await renderPreviewCard();
   await renderSavedCards();
+
+  if (typeof chrome !== "undefined" && chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === "local" && changes.nudge_daily_count) {
+        refreshDailyUsage();
+      }
+      if (areaName === "sync" && changes.maxPerDay) {
+        currentSettings.maxPerDay = changes.maxPerDay.newValue ?? currentSettings.maxPerDay;
+        refreshDailyUsage();
+      }
+    });
+  }
 
   onUserAuthChanged(async (user) => {
     currentUser = user;

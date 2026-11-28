@@ -152,12 +152,15 @@ export async function removeSavedCard(id) {
   return writeSavedCards(next);
 }
 
-function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+export function localDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 export async function getDailyHighlightCount() {
-  const today = todayKey();
+  const today = localDateKey();
   if (hasChromeLocal()) {
     return new Promise((resolve) => {
       chrome.storage.local.get({ [DAILY_COUNT_KEY]: { date: today, count: 0 } }, (items) => {
@@ -177,7 +180,7 @@ export async function getDailyHighlightCount() {
 }
 
 export async function incrementDailyHighlightCount(delta) {
-  const today = todayKey();
+  const today = localDateKey();
   const current = await getDailyHighlightCount();
   const nextEntry = { date: today, count: current + Math.max(0, delta) };
 
