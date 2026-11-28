@@ -5149,6 +5149,19 @@ function _errorWithCustomMessage(auth, code, message) {
 function _serverAppCurrentUserOperationNotSupportedError(auth) {
   return _errorWithCustomMessage(auth, "operation-not-supported-in-this-environment", "Operations that alter the current user are not supported in conjunction with FirebaseServerApp");
 }
+function _assertInstanceOf(auth, object, instance) {
+  const constructorInstance = instance;
+  if (!(object instanceof constructorInstance)) {
+    if (constructorInstance.name !== object.constructor.name) {
+      _fail(
+        auth,
+        "argument-error"
+        /* AuthErrorCode.ARGUMENT_ERROR */
+      );
+    }
+    throw _errorWithCustomMessage(auth, "argument-error", `Type of ${object.constructor.name} does not match expected instance.Did you pass a reference from a different Auth SDK?`);
+  }
+}
 function createErrorInternal(authOrCode, ...rest) {
   if (typeof authOrCode !== "string") {
     const code = rest[0];
@@ -6600,6 +6613,20 @@ async function _link(params) {
     /* AuthErrorCode.INTERNAL_ERROR */
   );
   return _link$1(user, new IdpCredential(params), params.bypassAuthState);
+}
+async function signInWithPopup(auth, provider, resolver) {
+  if (_isFirebaseServerApp(auth.app)) {
+    return Promise.reject(_createError(
+      auth,
+      "operation-not-supported-in-this-environment"
+      /* AuthErrorCode.OPERATION_NOT_SUPPORTED */
+    ));
+  }
+  const authInternal = _castAuth(auth);
+  _assertInstanceOf(auth, provider, FederatedAuthProvider);
+  const resolverInternal = _withDefaultResolver(authInternal, resolver);
+  const action = new PopupOperation(authInternal, "signInViaPopup", provider, resolverInternal);
+  return action.executeNotNull();
 }
 async function _getAndClearPendingRedirectStatus(resolver, auth) {
   const key = pendingRedirectKey(auth);
@@ -38564,6 +38591,116 @@ var init_options2 = __esm({
   }
 });
 
+// src/web/auth-web.js
+var auth_web_exports = {};
+function mapAuthError(err, fallback) {
+  const code = err?.code || "";
+  const msg = err?.message || "";
+  if (code === "auth/invalid-credential" || code === "auth/user-not-found" || code === "auth/wrong-password" || /auth\/invalid-credential/i.test(msg)) {
+    return "Invalid email or password. If you haven't created an account yet, click 'Sign up' first.";
+  }
+  if (code === "auth/email-already-in-use") {
+    return "An account with this email already exists. Click 'Log in' instead.";
+  }
+  if (code === "auth/weak-password") {
+    return "Password must be at least 6 characters.";
+  }
+  if (code === "auth/popup-closed-by-user") {
+    return "Google sign-in popup was closed before finishing.";
+  }
+  return msg || fallback;
+}
+function initWebAuth() {
+  const googleBtn = document.getElementById("google-signin-btn");
+  const emailForm = document.getElementById("email-auth-form");
+  const signupBtn = document.getElementById("email-signup-btn");
+  const emailInput = document.getElementById("auth-email");
+  const passwordInput = document.getElementById("auth-password");
+  const authStatus2 = document.getElementById("auth-status");
+  const authError2 = document.getElementById("auth-error");
+  const showError = (msg) => {
+    if (authError2) {
+      authError2.textContent = msg;
+      authError2.hidden = false;
+    }
+    if (authStatus2) authStatus2.hidden = true;
+  };
+  const showStatus = (msg) => {
+    if (authStatus2) {
+      authStatus2.textContent = msg;
+      authStatus2.hidden = false;
+    }
+    if (authError2) authError2.hidden = true;
+  };
+  if (googleBtn) {
+    googleBtn.addEventListener(
+      "click",
+      async (e2) => {
+        e2.preventDefault();
+        e2.stopImmediatePropagation();
+        if (authError2) authError2.hidden = true;
+        try {
+          const provider = new GoogleAuthProvider();
+          await signInWithPopup(getFirebaseAuth(), provider);
+          showStatus("Signed in with Google.");
+        } catch (err) {
+          showError(mapAuthError(err, "Google sign-in failed."));
+        }
+      },
+      true
+    );
+  }
+  if (emailForm && emailInput && passwordInput) {
+    emailForm.addEventListener(
+      "submit",
+      async (e2) => {
+        e2.preventDefault();
+        e2.stopImmediatePropagation();
+        if (authError2) authError2.hidden = true;
+        try {
+          await signInWithEmailAndPassword(
+            getFirebaseAuth(),
+            emailInput.value.trim(),
+            passwordInput.value
+          );
+          showStatus("Signed in.");
+        } catch (err) {
+          showError(mapAuthError(err, "Login failed."));
+        }
+      },
+      true
+    );
+  }
+  if (signupBtn && emailInput && passwordInput) {
+    signupBtn.addEventListener(
+      "click",
+      async (e2) => {
+        e2.preventDefault();
+        e2.stopImmediatePropagation();
+        if (authError2) authError2.hidden = true;
+        try {
+          await createUserWithEmailAndPassword(
+            getFirebaseAuth(),
+            emailInput.value.trim(),
+            passwordInput.value
+          );
+          showStatus("Account created and signed in.");
+        } catch (err) {
+          showError(mapAuthError(err, "Sign up failed."));
+        }
+      },
+      true
+    );
+  }
+}
+var init_auth_web = __esm({
+  "src/web/auth-web.js"() {
+    init_index_esm10();
+    init_firebase();
+    initWebAuth();
+  }
+});
+
 // src/web/sandbox.js
 var sandbox_exports = {};
 function getThemeSlug2(lang) {
@@ -39182,6 +39319,7 @@ if (typeof window !== "undefined") {
   window.__nudgeWebAI = ai_client_exports;
 }
 await Promise.resolve().then(() => (init_options2(), options_exports));
+await Promise.resolve().then(() => (init_auth_web(), auth_web_exports));
 await Promise.resolve().then(() => (init_sandbox(), sandbox_exports));
 /*! Bundled license information:
 

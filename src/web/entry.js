@@ -5,4 +5,5 @@ if (typeof window !== "undefined") {
 }
 
 await import("../options/options.js");
+await import("./auth-web.js");
 await import("./sandbox.js");
