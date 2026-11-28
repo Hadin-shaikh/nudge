@@ -1702,6 +1702,9 @@ async function init() {
       if (areaName === "local" && changes.nudge_daily_count) {
         refreshDailyUsage();
       }
+      if (areaName === "local" && changes.nudge_saved_cards) {
+        renderSavedCards();
+      }
       if (areaName === "sync" && changes.maxPerDay) {
         currentSettings.maxPerDay = changes.maxPerDay.newValue ?? currentSettings.maxPerDay;
         refreshDailyUsage();

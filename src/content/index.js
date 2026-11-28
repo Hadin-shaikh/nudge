@@ -117,6 +117,7 @@ const currentDomain = normalizeDomain(window.location.hostname);
 let currentSettings = null;
 let pausedUntil = 0;
 let knownPhrases = new Set();
+let isSavingCard = false;
 let savedIds = new Set();
 let cardsById = new Map();
 let markCounter = 0;
@@ -501,8 +502,10 @@ function applyShadowTheme(languageId) {
 }
 
 function scheduleHideCard() {
+  if (isSavingCard) return;
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => {
+    if (isSavingCard) return;
     if (cardEl) cardEl.classList.remove("open");
     activeMarkEl = null;
   }, 180);
@@ -648,16 +651,42 @@ function openCardForData(card, rect, markEl = null) {
   };
   updateSaveBtn(savedIds.has(cardStorageId));
 
-  saveBtn.addEventListener("click", async () => {
-    const isSaved = savedIds.has(cardStorageId);
-    if (isSaved) {
-      await removeSavedCard(cardStorageId);
-      savedIds.delete(cardStorageId);
-      updateSaveBtn(false);
-    } else {
-      await saveCard(card, currentSettings?.language || "");
-      savedIds.add(cardStorageId);
-      updateSaveBtn(true);
+  saveBtn.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    clearTimeout(hideTimer);
+  });
+
+  saveBtn.addEventListener("click", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    clearTimeout(hideTimer);
+    isSavingCard = true;
+    saveBtn.disabled = true;
+    try {
+      const isSaved = savedIds.has(cardStorageId);
+      if (isSaved) {
+        await removeSavedCard(cardStorageId);
+        savedIds.delete(cardStorageId);
+        updateSaveBtn(false);
+      } else {
+        await saveCard(
+          {
+            ...card,
+            word: card.phrase,
+            level: currentSettings?.level || "Beginner",
+            sourceUrl: window.location.href,
+          },
+          currentSettings?.language || ""
+        );
+        savedIds.add(cardStorageId);
+        updateSaveBtn(true);
+      }
+    } catch (err) {
+      console.warn("[Nudge] Save card failed:", err?.message || err);
+    } finally {
+      isSavingCard = false;
+      saveBtn.disabled = false;
     }
   });
 
@@ -1293,6 +1322,13 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     } else {
       scheduleRescan(true);
     }
+    return;
+  }
+  if (areaName === "local" && changes.nudge_saved_cards) {
+    const list = Array.isArray(changes.nudge_saved_cards.newValue)
+      ? changes.nudge_saved_cards.newValue
+      : [];
+    savedIds = new Set(list.map((item) => item.id));
     return;
   }
   if (areaName === "local" && changes.nudge_known_words) {

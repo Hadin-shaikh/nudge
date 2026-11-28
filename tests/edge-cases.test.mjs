@@ -5,9 +5,12 @@ import {
   DEFAULT_SETTINGS,
   getKnownWords,
   getPausedUntil,
+  getSavedCards,
   localDateKey,
+  makeCardId,
   normalizeDomain,
   removeKnownWord,
+  saveCard,
   setPausedUntil,
 } from "../src/shared/storage.js";
 import { isEnglishText } from "../src/shared/languageDetect.js";
@@ -182,4 +185,34 @@ test("known words are stored per language and can be undone", async () => {
   await removeKnownWord("ja", "morning");
   assert.deepEqual(await getKnownWords("ja"), []);
   assert.deepEqual(await getKnownWords("fr"), ["morning"]);
+});
+
+test("saveCard deduplicates by word.toLowerCase():language and stores full entry", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  assert.equal(makeCardId({ phrase: "Morning" }, "tr"), "morning:tr");
+  await saveCard(
+    {
+      phrase: "Morning",
+      translation: "Sabah",
+      level: "Advanced",
+      why: "Time of day",
+      rule: "Noun",
+      example: "Günaydın!",
+      exampleTranslation: "Good morning!",
+      sourceUrl: "https://en.wikipedia.org/wiki/Test",
+    },
+    "tr"
+  );
+  await saveCard({ phrase: "morning", translation: "Sabah2" }, "tr");
+  const saved = await getSavedCards();
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].id, "morning:tr");
+  assert.equal(saved[0].word, "Morning");
+  assert.equal(saved[0].level, "Advanced");
+  assert.equal(saved[0].sourceUrl, "https://en.wikipedia.org/wiki/Test");
 });

@@ -87,9 +87,9 @@ function hasChromeLocal() {
 }
 
 export function makeCardId(card, language = "") {
-  const phrase = (card?.phrase || "").trim().toLowerCase();
-  const translation = (card?.translation || "").trim().toLowerCase();
-  return `${language}:${phrase}:${translation}`;
+  const lang = (language || card?.language || "").trim().toLowerCase();
+  const phrase = (card?.phrase || card?.word || "").trim().toLowerCase();
+  return `${phrase}:${lang}`;
 }
 
 export async function getSavedCards() {
@@ -127,21 +127,26 @@ async function writeSavedCards(cards) {
 
 export async function saveCard(card, language = "") {
   const existing = await getSavedCards();
-  const id = makeCardId(card, language);
+  const lang = (language || card?.language || "").trim().toLowerCase();
+  const word = (card?.word || card?.phrase || "").trim();
+  const id = makeCardId({ ...card, phrase: word }, lang);
   if (existing.some((item) => item.id === id)) {
     return existing;
   }
 
   const entry = {
     id,
-    language,
-    phrase: card.phrase,
-    translation: card.translation,
-    why: card.why,
-    rule: card.rule,
-    example: card.example,
-    exampleTranslation: card.exampleTranslation,
-    source: card.source || "On-Device",
+    word,
+    phrase: word,
+    translation: card.translation || "",
+    language: lang,
+    level: card.level || "",
+    why: card.why || "",
+    rule: card.rule || "",
+    example: card.example || "",
+    exampleTranslation: card.exampleTranslation || "",
+    source: card.source || "On-device",
+    sourceUrl: card.sourceUrl || "",
     savedAt: Date.now(),
   };
 
