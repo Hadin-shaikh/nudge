@@ -34,9 +34,9 @@ export async function makeCacheKey(text, settings) {
     : [];
   if (knownList.length > 0) {
     const knownSig = (await sha256Hex(knownList.join("\n"))).slice(0, 12);
-    return `v5:${lang}:${level}:${focus}:${count}:${knownSig}:${hash}`;
+    return `v6:${lang}:${level}:${focus}:${count}:${knownSig}:${hash}`;
   }
-  return `v5:${lang}:${level}:${focus}:${count}:${hash}`;
+  return `v6:${lang}:${level}:${focus}:${count}:${hash}`;
 }
 
 async function ensureStorageCacheLoaded() {
@@ -138,7 +138,7 @@ if (typeof chrome !== "undefined" && chrome?.runtime?.onMessage) {
         const lang = message.settings?.language || "ja";
         const level = message.settings?.level || "Beginner";
         const phraseKey = (message.card?.phrase || "").trim().toLowerCase();
-        const explainKey = `explain:${lang}:${level}:${phraseKey}`;
+        const explainKey = `explain:v2:${lang}:${level}:${phraseKey}`;
         dedupeAndCache(explainKey, "EXPLAIN_CARD", () => explainCard(message.card, message.settings))
           .then((result) => sendResponse({ ok: true, ...result }))
           .catch((error) => {
@@ -156,7 +156,7 @@ if (typeof chrome !== "undefined" && chrome?.runtime?.onMessage) {
         const lang = message.settings?.language || "ja";
         const level = message.settings?.level || "Beginner";
         const norm = (message.phrase || "").trim().toLowerCase();
-        const selKey = `sel:${lang}:${level}:${norm}`;
+        const selKey = `sel:v2:${lang}:${level}:${norm}`;
         dedupeAndCache(selKey, "TRANSLATE_SELECTION", () =>
           translateSelection(message.phrase, message.context, message.settings)
         )

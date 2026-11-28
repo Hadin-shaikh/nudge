@@ -153,7 +153,7 @@ test("makeCacheKey hashes full text with SHA-256 and avoids raw text leakage", a
   const key1 = await makeCacheKey(text1, { language: "ja", level: "Beginner", focus: "All", batchCount: 5 });
   const key2 = await makeCacheKey(text2, { language: "ja", level: "Beginner", focus: "All", batchCount: 5 });
 
-  assert.match(key1, /^v5:ja:Beginner:All:5:[0-9a-f]{64}$/);
+  assert.match(key1, /^v6:ja:Beginner:All:5:[0-9a-f]{64}$/);
   assert.notEqual(key1, key2);
   assert.equal(key1.includes(prefix), false);
   assert.equal((await sha256Hex("hello")).length, 64);

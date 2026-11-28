@@ -13,17 +13,17 @@ function getLevelGuidance(level = "Beginner") {
     return `Level is ADVANCED (C1-C2):
 - NEVER pick basic single everyday words (like "book", "good", "time", "start").
 - Prioritize multi-word expressions, idioms, phrasal verbs, or sophisticated 2-4 word phrases from Input.
-- Write nuanced grammar/register notes and natural, complex example sentences.`;
+- Write nuanced grammar/register notes in English and natural, complex example sentences in the target language.`;
   }
   if (level === "Intermediate") {
     return `Level is INTERMEDIATE (B1-B2):
 - Avoid overly basic A1 single words.
 - At least half of your picks MUST be 2-3 word phrases, collocations, or tougher intermediate vocabulary from Input.
-- Give practical grammar/usage tips and natural intermediate example sentences.`;
+- Give practical grammar/usage tips in English and natural intermediate example sentences in the target language.`;
   }
   return `Level is BEGINNER (A1-A2):
 - Pick common, single everyday English words (1 word) that a beginner uses daily.
-- Keep grammar notes simple and use short present-tense example sentences.`;
+- Keep grammar notes simple in English and use short present-tense example sentences in the target language.`;
 }
 
 function buildSystemPrompt(count, focus = "All", level = "Beginner") {
@@ -31,10 +31,14 @@ function buildSystemPrompt(count, focus = "All", level = "Beginner") {
     focus && focus !== "All" ? ` Prioritize ${focus.toLowerCase()} items.` : "";
   return `Pick ${count} distinct English items from Input and teach them in Target language.${focusNote}
 ${getLevelGuidance(level)}
+Strict language rules (ALL levels):
+- Target language ONLY: "translation" and "example".
+- English ONLY: "why", "rule", and "exampleTranslation".
+- NEVER write "why" or "rule" in the target language—even at Advanced level. Advanced level means selecting more sophisticated vocabulary, idioms, and nuanced grammar, while still explaining them clearly in English.
 NEVER pick proper nouns, brand names, or site names (e.g. Wikipedia, Wiki, YouTube, Google, Amazon).
-For "rule", give a practical grammar/usage tip (e.g. reading + particle/verb form for Japanese, article + plural for German). NEVER invent gender for languages without grammatical gender.
+For "rule", give a practical grammar/usage tip in English (e.g. reading + particle/verb form for Japanese, article + plural for German). NEVER invent gender for languages without grammatical gender.
 Keep each field concise (max 12 words), NEVER leave any field empty, and copy "phrase" verbatim from Input. JSON array ONLY:
-[{"phrase":"<exact english word or phrase from Input>","translation":"<target>","why":"<1-line context>","rule":"<practical grammar/usage tip in Target language>","example":"<short sentence in target lang>","exampleTranslation":"<english translation>"}]`;
+[{"phrase":"<exact english word or phrase from Input>","translation":"<target language only>","why":"<1-line context in English>","rule":"<practical grammar/usage tip in English>","example":"<short sentence in target language only>","exampleTranslation":"<english translation>"}]`;
 }
 
 /**
@@ -221,7 +225,7 @@ export async function explainCard(card, settings = {}) {
   const level = settings?.level || "Beginner";
   const targetLanguage = resolveLanguageName(settings);
 
-  const prompt = `Explain the ${targetLanguage} translation "${translation}" for "${phrase}" for a ${level} learner in 3 clear English sentences (nuance, usage, 1 practical tip). No markdown.`;
+  const prompt = `Explain the ${targetLanguage} translation "${translation}" for "${phrase}" for a ${level} learner in 3 clear English sentences (nuance, usage, 1 practical tip). Write strictly in English ONLY (never in ${targetLanguage}, even at Advanced level). No markdown.`;
 
   try {
     const res = await cloudModel.generateContent({
@@ -262,8 +266,9 @@ export async function translateSelection(phrase, context = "", settings = {}) {
   const prompt = `Translate the selected English text into ${targetLanguage} for a ${level} learner.
 Selected: ${JSON.stringify(cleanPhrase)}
 Page context: ${JSON.stringify((context || "").slice(0, 240))}
+Strict language rules: write "translation" and "example" in ${targetLanguage} ONLY; write "why", "rule", and "exampleTranslation" strictly in English ONLY (never in ${targetLanguage}, even at Advanced level).
 Return a single JSON object ONLY:
-{"phrase":${JSON.stringify(cleanPhrase)},"translation":"<target>","why":"<1-line meaning in context>","rule":"<practical grammar/usage tip, never invent gender>","example":"<short sentence in ${targetLanguage}>","exampleTranslation":"<english translation>"}`;
+{"phrase":${JSON.stringify(cleanPhrase)},"translation":"<${targetLanguage} only>","why":"<1-line meaning in English>","rule":"<practical grammar/usage tip in English, never invent gender>","example":"<short sentence in ${targetLanguage} only>","exampleTranslation":"<english translation>"}`;
 
   const parseObj = (raw, sourceLabel) => {
     let cleaned = (raw || "").trim();
