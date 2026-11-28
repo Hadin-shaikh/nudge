@@ -54,26 +54,26 @@ html = html
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
             </svg>
-            <span>Live Sandbox</span>
+            <span>Reading Sandbox</span>
           </button>
           <button type="button" class="nav-btn" data-tab="test">`
   )
   .replace(
     '<!-- Tab: Practice Test -->',
-    `<!-- Tab: Live Article Sandbox (Web Demo) -->
+    `<!-- Tab: Reading Sandbox (Web Demo) -->
         <section id="tab-sandbox" class="tab-panel" hidden>
           <section class="panel-card">
             <div class="panel-head">
-              <h2 class="panel-title">Live Article Sandbox</h2>
-              <p class="panel-desc">Choose a sample English article or paste your own text, then hover highlights to test Nudge's heritage hover cards, audio, Save, and Explain more.</p>
+              <h2 class="panel-title">Try Live Highlights</h2>
+              <p class="panel-desc">Choose a sample English paragraph (Science, Travel, Tech) or paste your own text, then hover highlights to test Nudge's Shadow DOM hover card, heritage artwork, Speak, Save, and Explain more.</p>
             </div>
             <div class="limits-row" style="margin-bottom: 12px;">
               <label class="limit-field">
-                <span class="field-label">Sample article</span>
+                <span class="field-label">Sample paragraph</span>
                 <select id="sandbox-sample-select" class="text-input">
-                  <option value="tea">Morning Tea Rituals</option>
-                  <option value="florence">Walking Through Florence</option>
-                  <option value="science">How Curiosity Drives Discovery</option>
+                  <option value="science">Science — How Curiosity Drives Discovery</option>
+                  <option value="travel">Travel — Walking Through Florence</option>
+                  <option value="tech">Tech — Calm Interfaces in a Noisy World</option>
                 </select>
               </label>
               <button id="sandbox-analyze-btn" type="button" class="cta-btn compact">Analyze &amp; Highlight</button>
@@ -81,22 +81,7 @@ html = html
             <textarea id="sandbox-input" class="text-input test-textarea" rows="4" placeholder="Paste any English paragraph here..."></textarea>
             <p id="sandbox-status" class="empty-text" style="margin: 10px 0;"></p>
             <div id="sandbox-article" class="sandbox-article"></div>
-            <div id="sandbox-hover-card" class="sandbox-hover-card" hidden>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-                <strong id="sandbox-card-phrase"></strong>
-                <span id="sandbox-card-source" class="test-source-badge">Cloud</span>
-              </div>
-              <div id="sandbox-card-translation" style="font-size:22px;font-weight:700;color:var(--wine);margin-bottom:6px;"></div>
-              <p id="sandbox-card-why" style="margin:0 0 4px;font-size:13.5px;"></p>
-              <p id="sandbox-card-rule" style="margin:0 0 8px;font-size:13px;color:var(--muted);"></p>
-              <p id="sandbox-card-example" style="margin:0 0 10px;font-size:13px;background:rgba(255,255,255,0.75);padding:8px 10px;border-radius:10px;"></p>
-              <p id="sandbox-card-explain-box" style="margin:0 0 10px;font-size:13px;background:rgba(255,255,255,0.88);padding:8px 10px;border-radius:10px;" hidden></p>
-              <div class="preview-actions">
-                <button id="sandbox-card-speak" type="button" class="secondary-btn compact-pill">Speak</button>
-                <button id="sandbox-card-save" type="button" class="secondary-btn compact-pill">Save</button>
-                <button id="sandbox-card-explain" type="button" class="cta-btn compact">Explain more</button>
-              </div>
-            </div>
+            <div id="sandbox-shadow-mount"></div>
           </section>
         </section>
 

@@ -1,7 +1,7 @@
-import * as ai from "../ai/index.js";
+import * as webAI from "./ai-client.js";
 
 if (typeof window !== "undefined") {
-  window.__nudgeWebAI = ai;
+  window.__nudgeWebAI = webAI;
 }
 
 await import("../options/options.js");

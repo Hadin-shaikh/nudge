@@ -202,9 +202,6 @@ function replaceTemplate(template, data) {
     return template;
   }
 }
-function jsonEval(str) {
-  return JSON.parse(str);
-}
 function isEmpty(obj) {
   for (const key in obj) {
     if (Object.prototype.hasOwnProperty.call(obj, key)) {
@@ -313,7 +310,7 @@ async function pingServer(endpoint) {
   });
   return result.ok;
 }
-var stringToByteArray$1, byteArrayToString, base64, DecodeBase64StringError, base64Encode, base64urlEncodeWithoutPadding, base64Decode, getDefaultsFromGlobal, getDefaultsFromEnvVariable, getDefaultsFromCookie, getDefaults, getDefaultEmulatorHost, getDefaultEmulatorHostnameAndPort, getDefaultAppConfig, getExperimentalSetting, Deferred, ERROR_NAME, FirebaseError, ErrorFactory, decode, issuedAtTime, ObserverProxy, MAX_VALUE_MILLIS;
+var stringToByteArray$1, byteArrayToString, base64, DecodeBase64StringError, base64Encode, base64urlEncodeWithoutPadding, base64Decode, getDefaultsFromGlobal, getDefaultsFromEnvVariable, getDefaultsFromCookie, getDefaults, getDefaultEmulatorHost, getDefaultEmulatorHostnameAndPort, getDefaultAppConfig, getExperimentalSetting, Deferred, ERROR_NAME, FirebaseError, ErrorFactory, ObserverProxy, MAX_VALUE_MILLIS;
 var init_index_esm = __esm({
   "node_modules/@firebase/util/dist/index.esm.js"() {
     init_postinstall();
@@ -678,31 +675,6 @@ var init_index_esm = __esm({
         const error = new FirebaseError(fullCode, fullMessage, customData);
         return error;
       }
-    };
-    decode = function(token) {
-      let header = {}, claims = {}, data = {}, signature = "";
-      try {
-        const parts = token.split(".");
-        header = jsonEval(base64Decode(parts[0]) || "");
-        claims = jsonEval(base64Decode(parts[1]) || "");
-        signature = parts[2];
-        data = claims["d"] || {};
-        delete claims["d"];
-      } catch (e2) {
-      }
-      return {
-        header,
-        claims,
-        data,
-        signature
-      };
-    };
-    issuedAtTime = function(token) {
-      const claims = decode(token).claims;
-      if (typeof claims === "object" && claims.hasOwnProperty("iat")) {
-        return claims["iat"];
-      }
-      return null;
     };
     ObserverProxy = class {
       /**
@@ -1566,6 +1538,9 @@ function getApp(name6 = DEFAULT_ENTRY_NAME2) {
   }
   return app;
 }
+function getApps() {
+  return Array.from(_apps.values());
+}
 function registerVersion(libraryKeyOrName, version6, variant) {
   let library = PLATFORM_LOG_STRING[libraryKeyOrName] ?? libraryKeyOrName;
   if (variant) {
@@ -2135,781 +2110,6 @@ var init_index_esm5 = __esm({
   }
 });
 
-// node_modules/@firebase/app-check/dist/esm/index.esm.js
-function getStateReference(app) {
-  return APP_CHECK_STATES.get(app) || { ...DEFAULT_STATE };
-}
-function setInitialState(app, state) {
-  APP_CHECK_STATES.set(app, state);
-  return APP_CHECK_STATES.get(app);
-}
-function getDebugState() {
-  return DEBUG_STATE;
-}
-function sleep(ms) {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-function ensureActivated(app) {
-  if (!getStateReference(app).activated) {
-    throw ERROR_FACTORY2.create("use-before-activation", {
-      appName: app.name
-    });
-  }
-}
-async function exchangeToken({ url, body }, heartbeatServiceProvider) {
-  const headers = {
-    "Content-Type": "application/json"
-  };
-  const heartbeatService = heartbeatServiceProvider.getImmediate({
-    optional: true
-  });
-  if (heartbeatService) {
-    const heartbeatsHeader = await heartbeatService.getHeartbeatsHeader();
-    if (heartbeatsHeader) {
-      headers["X-Firebase-Client"] = heartbeatsHeader;
-    }
-  }
-  const options = {
-    method: "POST",
-    body: JSON.stringify(body),
-    headers
-  };
-  let response;
-  try {
-    response = await fetch(url, options);
-  } catch (originalError) {
-    throw ERROR_FACTORY2.create("fetch-network-error", {
-      originalErrorMessage: originalError?.message
-    });
-  }
-  if (response.status !== 200) {
-    throw ERROR_FACTORY2.create("fetch-status-error", {
-      httpStatus: response.status
-    });
-  }
-  let responseBody;
-  try {
-    responseBody = await response.json();
-  } catch (originalError) {
-    throw ERROR_FACTORY2.create("fetch-parse-error", {
-      originalErrorMessage: originalError?.message
-    });
-  }
-  const match = responseBody.ttl.match(/^([\d.]+)(s)$/);
-  if (!match || !match[2] || isNaN(Number(match[1]))) {
-    throw ERROR_FACTORY2.create("fetch-parse-error", {
-      originalErrorMessage: `ttl field (timeToLive) is not in standard Protobuf Duration format: ${responseBody.ttl}`
-    });
-  }
-  const timeToLiveAsNumber = Number(match[1]) * 1e3;
-  const now = Date.now();
-  return {
-    token: responseBody.token,
-    expireTimeMillis: now + timeToLiveAsNumber,
-    issuedAtTimeMillis: now
-  };
-}
-function getExchangeDebugTokenRequest(app, debugToken) {
-  const { projectId, appId, apiKey } = app.options;
-  return {
-    url: `${BASE_ENDPOINT}/projects/${projectId}/apps/${appId}:${EXCHANGE_DEBUG_TOKEN_METHOD}?key=${apiKey}`,
-    body: {
-      // eslint-disable-next-line
-      debug_token: debugToken
-    }
-  };
-}
-function getDBPromise() {
-  if (dbPromise2) {
-    return dbPromise2;
-  }
-  dbPromise2 = new Promise((resolve, reject) => {
-    try {
-      const request = indexedDB.open(DB_NAME2, DB_VERSION2);
-      request.onsuccess = (event) => {
-        resolve(event.target.result);
-      };
-      request.onerror = (event) => {
-        reject(ERROR_FACTORY2.create("storage-open", {
-          originalErrorMessage: event.target.error?.message
-        }));
-      };
-      request.onupgradeneeded = (event) => {
-        const db = event.target.result;
-        switch (event.oldVersion) {
-          case 0:
-            db.createObjectStore(STORE_NAME2, {
-              keyPath: "compositeKey"
-            });
-        }
-      };
-    } catch (e2) {
-      reject(ERROR_FACTORY2.create("storage-open", {
-        originalErrorMessage: e2?.message
-      }));
-    }
-  });
-  return dbPromise2;
-}
-function readTokenFromIndexedDB(app) {
-  return read(computeKey2(app));
-}
-function writeTokenToIndexedDB(app, token) {
-  return write(computeKey2(app), token);
-}
-function writeDebugTokenToIndexedDB(token) {
-  return write(DEBUG_TOKEN_KEY, token);
-}
-function readDebugTokenFromIndexedDB() {
-  return read(DEBUG_TOKEN_KEY);
-}
-async function write(key, value) {
-  const db = await getDBPromise();
-  const transaction = db.transaction(STORE_NAME2, "readwrite");
-  const store = transaction.objectStore(STORE_NAME2);
-  const request = store.put({
-    compositeKey: key,
-    value
-  });
-  return new Promise((resolve, reject) => {
-    request.onsuccess = (_event) => {
-      resolve();
-    };
-    transaction.onerror = (event) => {
-      reject(ERROR_FACTORY2.create("storage-set", {
-        originalErrorMessage: event.target.error?.message
-      }));
-    };
-  });
-}
-async function read(key) {
-  const db = await getDBPromise();
-  const transaction = db.transaction(STORE_NAME2, "readonly");
-  const store = transaction.objectStore(STORE_NAME2);
-  const request = store.get(key);
-  return new Promise((resolve, reject) => {
-    request.onsuccess = (event) => {
-      const result = event.target.result;
-      if (result) {
-        resolve(result.value);
-      } else {
-        resolve(void 0);
-      }
-    };
-    transaction.onerror = (event) => {
-      reject(ERROR_FACTORY2.create("storage-get", {
-        originalErrorMessage: event.target.error?.message
-      }));
-    };
-  });
-}
-function computeKey2(app) {
-  return `${app.options.appId}-${app.name}`;
-}
-async function readTokenFromStorage(app) {
-  if (isIndexedDBAvailable()) {
-    let token = void 0;
-    try {
-      token = await readTokenFromIndexedDB(app);
-    } catch (e2) {
-      logger2.warn(`Failed to read token from IndexedDB. Error: ${e2}`);
-    }
-    return token;
-  }
-  return void 0;
-}
-function writeTokenToStorage(app, token) {
-  if (isIndexedDBAvailable()) {
-    return writeTokenToIndexedDB(app, token).catch((e2) => {
-      logger2.warn(`Failed to write token to IndexedDB. Error: ${e2}`);
-    });
-  }
-  return Promise.resolve();
-}
-async function readOrCreateDebugTokenFromStorage(app) {
-  let existingDebugToken = void 0;
-  try {
-    existingDebugToken = await readDebugTokenFromIndexedDB();
-  } catch (_e) {
-  }
-  if (!existingDebugToken) {
-    const newToken = crypto.randomUUID();
-    let message = `To use this token for app debugging, register it with your project.
-
-Firebase App Check debug token: ${newToken}
-
-`;
-    const appId = app?.options.appId;
-    const projectId = app?.options.projectId;
-    if (projectId && appId) {
-      message += `You can do so in the Firebase Console:
-https://console.firebase.google.com/project/${projectId}/appcheck/apps?selectedAppId=${appId}
-
-Or using the Firebase CLI:
-firebase appcheck:debugtokens:create ${newToken} --project ${projectId} --app ${appId}
-
-`;
-    } else {
-      message += `You will need to add it to your app's App Check settings in the Firebase Console for it to work.
-
-`;
-    }
-    message += `Note: To keep your project secure, please revoke and delete this token using the
-Firebase Console or the CLI (\`firebase appcheck:debugtokens:delete\`) when you finish debugging.
-
-Warning: This debug token is a secret and should not be shared or uploaded to source code.
-
-Debug Token Guide: https://firebase.google.com/docs/app-check/web/debug-provider
-Firebase CLI install instructions: https://firebase.google.com/docs/cli
-`;
-    console.log(message);
-    writeDebugTokenToIndexedDB(newToken).catch((e2) => logger2.warn(`Failed to persist debug token to IndexedDB. Error: ${e2}`));
-    return newToken;
-  } else {
-    return existingDebugToken;
-  }
-}
-function isDebugMode() {
-  const debugState = getDebugState();
-  return debugState.enabled;
-}
-async function getDebugToken() {
-  const state = getDebugState();
-  if (state.enabled && state.token) {
-    return state.token.promise;
-  } else {
-    throw Error(`
-            Can't get debug token in production mode.
-        `);
-  }
-}
-function initializeDebugMode(app) {
-  const globals = getGlobal();
-  const debugState = getDebugState();
-  debugState.initialized = true;
-  if (typeof globals.FIREBASE_APPCHECK_DEBUG_TOKEN !== "string" && globals.FIREBASE_APPCHECK_DEBUG_TOKEN !== true) {
-    return;
-  }
-  debugState.enabled = true;
-  const deferredToken = new Deferred();
-  debugState.token = deferredToken;
-  if (typeof globals.FIREBASE_APPCHECK_DEBUG_TOKEN === "string") {
-    deferredToken.resolve(globals.FIREBASE_APPCHECK_DEBUG_TOKEN);
-  } else {
-    deferredToken.resolve(readOrCreateDebugTokenFromStorage(app));
-  }
-}
-function formatDummyToken(tokenErrorData) {
-  return base64.encodeString(
-    JSON.stringify(tokenErrorData),
-    /* webSafe= */
-    false
-  );
-}
-async function getToken$2(appCheck, forceRefresh = false, shouldLogErrors = false) {
-  const app = appCheck.app;
-  ensureActivated(app);
-  const state = getStateReference(app);
-  let token = state.token;
-  let error = void 0;
-  if (token && !isValid(token)) {
-    state.token = void 0;
-    token = void 0;
-  }
-  if (!token) {
-    const cachedToken = await state.cachedTokenPromise;
-    if (cachedToken) {
-      if (isValid(cachedToken)) {
-        token = cachedToken;
-      } else {
-        await writeTokenToStorage(app, void 0);
-      }
-    }
-  }
-  if (!forceRefresh && token && isValid(token)) {
-    return {
-      token: token.token
-    };
-  }
-  let shouldCallListeners = false;
-  if (isDebugMode()) {
-    try {
-      const debugToken = await getDebugToken();
-      if (!state.exchangeTokenPromise) {
-        state.exchangeTokenPromise = exchangeToken(getExchangeDebugTokenRequest(app, debugToken), appCheck.heartbeatServiceProvider).finally(() => {
-          state.exchangeTokenPromise = void 0;
-        });
-        shouldCallListeners = true;
-      }
-      const tokenFromDebugExchange = await state.exchangeTokenPromise;
-      await writeTokenToStorage(app, tokenFromDebugExchange);
-      state.token = tokenFromDebugExchange;
-      return { token: tokenFromDebugExchange.token };
-    } catch (e2) {
-      if (e2.code === `appCheck/${"throttled"}` || e2.code === `appCheck/${"initial-throttle"}`) {
-        logger2.warn(e2.message);
-      } else if (shouldLogErrors) {
-        logger2.error(e2);
-      }
-      return makeDummyTokenResult(e2);
-    }
-  }
-  try {
-    if (!state.exchangeTokenPromise) {
-      state.exchangeTokenPromise = state.provider.getToken().finally(() => {
-        state.exchangeTokenPromise = void 0;
-      });
-      shouldCallListeners = true;
-    }
-    token = await getStateReference(app).exchangeTokenPromise;
-  } catch (e2) {
-    if (e2.code === `appCheck/${"throttled"}` || e2.code === `appCheck/${"initial-throttle"}`) {
-      logger2.warn(e2.message);
-    } else if (shouldLogErrors) {
-      logger2.error(e2);
-    }
-    error = e2;
-  }
-  let interopTokenResult;
-  if (!token) {
-    interopTokenResult = makeDummyTokenResult(error);
-  } else if (error) {
-    if (isValid(token)) {
-      interopTokenResult = {
-        token: token.token,
-        internalError: error
-      };
-    } else {
-      interopTokenResult = makeDummyTokenResult(error);
-    }
-  } else {
-    interopTokenResult = {
-      token: token.token
-    };
-    state.token = token;
-    await writeTokenToStorage(app, token);
-  }
-  if (shouldCallListeners) {
-    notifyTokenListeners(app, interopTokenResult);
-  }
-  return interopTokenResult;
-}
-async function getLimitedUseToken$1(appCheck) {
-  const app = appCheck.app;
-  ensureActivated(app);
-  const { provider } = getStateReference(app);
-  if (isDebugMode()) {
-    const debugToken = await getDebugToken();
-    const request = getExchangeDebugTokenRequest(app, debugToken);
-    request.body["limited_use"] = true;
-    const { token } = await exchangeToken(request, appCheck.heartbeatServiceProvider);
-    return { token };
-  } else {
-    const { token } = await provider.getToken(
-      true
-      /* isLimitedUse */
-    );
-    return { token };
-  }
-}
-function addTokenListener(appCheck, type, listener, onError) {
-  const { app } = appCheck;
-  const state = getStateReference(app);
-  const tokenObserver = {
-    next: listener,
-    error: onError,
-    type
-  };
-  state.tokenObservers = [...state.tokenObservers, tokenObserver];
-  if (state.token && isValid(state.token)) {
-    const validToken = state.token;
-    Promise.resolve().then(() => {
-      listener({ token: validToken.token });
-      initTokenRefresher(appCheck);
-    }).catch(() => {
-    });
-  }
-  void state.cachedTokenPromise.then(() => initTokenRefresher(appCheck));
-}
-function removeTokenListener(app, listener) {
-  const state = getStateReference(app);
-  const newObservers = state.tokenObservers.filter((tokenObserver) => tokenObserver.next !== listener);
-  if (newObservers.length === 0 && state.tokenRefresher && state.tokenRefresher.isRunning()) {
-    state.tokenRefresher.stop();
-  }
-  state.tokenObservers = newObservers;
-}
-function initTokenRefresher(appCheck) {
-  const { app } = appCheck;
-  const state = getStateReference(app);
-  let refresher = state.tokenRefresher;
-  if (!refresher) {
-    refresher = createTokenRefresher(appCheck);
-    state.tokenRefresher = refresher;
-  }
-  if (!refresher.isRunning() && state.isTokenAutoRefreshEnabled) {
-    refresher.start();
-  }
-}
-function createTokenRefresher(appCheck) {
-  const { app } = appCheck;
-  return new Refresher(
-    // Keep in mind when this fails for any reason other than the ones
-    // for which we should retry, it will effectively stop the proactive refresh.
-    async () => {
-      const state = getStateReference(app);
-      let result;
-      if (!state.token) {
-        result = await getToken$2(appCheck);
-      } else {
-        result = await getToken$2(appCheck, true);
-      }
-      if (result.error) {
-        throw result.error;
-      }
-      if (result.internalError) {
-        throw result.internalError;
-      }
-    },
-    () => {
-      return true;
-    },
-    () => {
-      const state = getStateReference(app);
-      if (state.token) {
-        let nextRefreshTimeMillis = state.token.issuedAtTimeMillis + (state.token.expireTimeMillis - state.token.issuedAtTimeMillis) * 0.5 + 5 * 60 * 1e3;
-        const latestAllowableRefresh = state.token.expireTimeMillis - 5 * 60 * 1e3;
-        nextRefreshTimeMillis = Math.min(nextRefreshTimeMillis, latestAllowableRefresh);
-        return Math.max(0, nextRefreshTimeMillis - Date.now());
-      } else {
-        return 0;
-      }
-    },
-    TOKEN_REFRESH_TIME.RETRIAL_MIN_WAIT,
-    TOKEN_REFRESH_TIME.RETRIAL_MAX_WAIT
-  );
-}
-function notifyTokenListeners(app, token) {
-  const observers = getStateReference(app).tokenObservers;
-  for (const observer of observers) {
-    try {
-      if (observer.type === "EXTERNAL" && token.error != null) {
-        observer.error(token.error);
-      } else {
-        observer.next(token);
-      }
-    } catch (e2) {
-    }
-  }
-}
-function isValid(token) {
-  return token.expireTimeMillis - Date.now() > 0;
-}
-function makeDummyTokenResult(error) {
-  return {
-    token: formatDummyToken(defaultTokenErrorData),
-    error
-  };
-}
-function factory(app, heartbeatServiceProvider) {
-  return new AppCheckService(app, heartbeatServiceProvider);
-}
-function internalFactory(appCheck) {
-  return {
-    getToken: (forceRefresh) => getToken$2(appCheck, forceRefresh),
-    getLimitedUseToken: () => getLimitedUseToken$1(appCheck),
-    addTokenListener: (listener) => addTokenListener(appCheck, "INTERNAL", listener),
-    removeTokenListener: (listener) => removeTokenListener(appCheck.app, listener)
-  };
-}
-function initializeAppCheck(app = getApp(), options) {
-  app = getModularInstance(app);
-  const provider = _getProvider(app, "app-check");
-  if (!getDebugState().initialized) {
-    initializeDebugMode(app);
-  }
-  if (isDebugMode()) {
-    void getDebugToken().then((token) => {
-      console.log(`Firebase App Check debug token: ${token}`);
-    });
-  }
-  if (provider.isInitialized()) {
-    const existingInstance = provider.getImmediate();
-    const initialOptions = provider.getOptions();
-    if (initialOptions && !!initialOptions.isTokenAutoRefreshEnabled === !!options.isTokenAutoRefreshEnabled && initialOptions.provider?.isEqual(options.provider)) {
-      return existingInstance;
-    } else {
-      throw ERROR_FACTORY2.create("already-initialized", {
-        appName: app.name
-      });
-    }
-  }
-  const appCheck = provider.initialize({ options });
-  _activate(app, options.provider, options.isTokenAutoRefreshEnabled);
-  if (getStateReference(app).isTokenAutoRefreshEnabled) {
-    addTokenListener(appCheck, "INTERNAL", () => {
-    });
-  }
-  return appCheck;
-}
-function _activate(app, provider, isTokenAutoRefreshEnabled = false) {
-  const state = setInitialState(app, { ...DEFAULT_STATE });
-  state.activated = true;
-  state.provider = provider;
-  state.cachedTokenPromise = readTokenFromStorage(app).then((cachedToken) => {
-    if (cachedToken && isValid(cachedToken)) {
-      state.token = cachedToken;
-      notifyTokenListeners(app, { token: cachedToken.token });
-    }
-    return cachedToken;
-  });
-  state.isTokenAutoRefreshEnabled = isTokenAutoRefreshEnabled && app.automaticDataCollectionEnabled;
-  if (!app.automaticDataCollectionEnabled && isTokenAutoRefreshEnabled) {
-    logger2.warn("`isTokenAutoRefreshEnabled` is true but `automaticDataCollectionEnabled` was set to false during `initializeApp()`. This blocks automatic token refresh.");
-  }
-  state.provider.initialize(app);
-}
-function registerAppCheck() {
-  _registerComponent(new Component(
-    APP_CHECK_NAME,
-    (container) => {
-      const app = container.getProvider("app").getImmediate();
-      const heartbeatServiceProvider = container.getProvider("heartbeat");
-      return factory(app, heartbeatServiceProvider);
-    },
-    "PUBLIC"
-    /* ComponentType.PUBLIC */
-  ).setInstantiationMode(
-    "EXPLICIT"
-    /* InstantiationMode.EXPLICIT */
-  ).setInstanceCreatedCallback((container, _identifier, _appcheckService) => {
-    container.getProvider(APP_CHECK_NAME_INTERNAL).initialize();
-  }));
-  _registerComponent(new Component(
-    APP_CHECK_NAME_INTERNAL,
-    (container) => {
-      const appCheck = container.getProvider("app-check").getImmediate();
-      return internalFactory(appCheck);
-    },
-    "PUBLIC"
-    /* ComponentType.PUBLIC */
-  ).setInstantiationMode(
-    "EXPLICIT"
-    /* InstantiationMode.EXPLICIT */
-  ));
-  registerVersion(name3, version3);
-}
-var APP_CHECK_STATES, DEFAULT_STATE, DEBUG_STATE, BASE_ENDPOINT, EXCHANGE_DEBUG_TOKEN_METHOD, TOKEN_REFRESH_TIME, ONE_DAY, Refresher, ERRORS2, ERROR_FACTORY2, DB_NAME2, DB_VERSION2, STORE_NAME2, DEBUG_TOKEN_KEY, dbPromise2, logger2, defaultTokenErrorData, AppCheckService, name3, version3, CustomProvider, APP_CHECK_NAME, APP_CHECK_NAME_INTERNAL;
-var init_index_esm6 = __esm({
-  "node_modules/@firebase/app-check/dist/esm/index.esm.js"() {
-    init_index_esm4();
-    init_index_esm2();
-    init_index_esm();
-    init_index_esm3();
-    APP_CHECK_STATES = /* @__PURE__ */ new Map();
-    DEFAULT_STATE = {
-      activated: false,
-      tokenObservers: []
-    };
-    DEBUG_STATE = {
-      initialized: false,
-      enabled: false
-    };
-    BASE_ENDPOINT = "https://content-firebaseappcheck.googleapis.com/v1";
-    EXCHANGE_DEBUG_TOKEN_METHOD = "exchangeDebugToken";
-    TOKEN_REFRESH_TIME = {
-      /**
-       * This is the first retrial wait after an error. This is currently
-       * 30 seconds.
-       */
-      RETRIAL_MIN_WAIT: 30 * 1e3,
-      /**
-       * This is the maximum retrial wait, currently 16 minutes.
-       */
-      RETRIAL_MAX_WAIT: 16 * 60 * 1e3
-    };
-    ONE_DAY = 24 * 60 * 60 * 1e3;
-    Refresher = class {
-      constructor(operation, retryPolicy, getWaitDuration, lowerBound, upperBound) {
-        this.operation = operation;
-        this.retryPolicy = retryPolicy;
-        this.getWaitDuration = getWaitDuration;
-        this.lowerBound = lowerBound;
-        this.upperBound = upperBound;
-        this.pending = null;
-        this.nextErrorWaitInterval = lowerBound;
-        if (lowerBound > upperBound) {
-          throw new Error("Proactive refresh lower bound greater than upper bound!");
-        }
-      }
-      start() {
-        this.nextErrorWaitInterval = this.lowerBound;
-        this.process(true).catch(() => {
-        });
-      }
-      stop() {
-        if (this.pending) {
-          this.pending.reject("cancelled");
-          this.pending = null;
-        }
-      }
-      isRunning() {
-        return !!this.pending;
-      }
-      async process(hasSucceeded) {
-        this.stop();
-        try {
-          this.pending = new Deferred();
-          this.pending.promise.catch((_e) => {
-          });
-          await sleep(this.getNextRun(hasSucceeded));
-          this.pending.resolve();
-          await this.pending.promise;
-          this.pending = new Deferred();
-          this.pending.promise.catch((_e) => {
-          });
-          await this.operation();
-          this.pending.resolve();
-          await this.pending.promise;
-          this.process(true).catch(() => {
-          });
-        } catch (error) {
-          if (this.retryPolicy(error)) {
-            this.process(false).catch(() => {
-            });
-          } else {
-            this.stop();
-          }
-        }
-      }
-      getNextRun(hasSucceeded) {
-        if (hasSucceeded) {
-          this.nextErrorWaitInterval = this.lowerBound;
-          return this.getWaitDuration();
-        } else {
-          const currentErrorWaitInterval = this.nextErrorWaitInterval;
-          this.nextErrorWaitInterval *= 2;
-          if (this.nextErrorWaitInterval > this.upperBound) {
-            this.nextErrorWaitInterval = this.upperBound;
-          }
-          return currentErrorWaitInterval;
-        }
-      }
-    };
-    ERRORS2 = {
-      [
-        "already-initialized"
-        /* AppCheckError.ALREADY_INITIALIZED */
-      ]: "You have already called initializeAppCheck() for FirebaseApp {$appName} with different options. To avoid this error, call initializeAppCheck() with the same options as when it was originally called. This will return the already initialized instance.",
-      [
-        "use-before-activation"
-        /* AppCheckError.USE_BEFORE_ACTIVATION */
-      ]: "App Check is being used before initializeAppCheck() is called for FirebaseApp {$appName}. Call initializeAppCheck() before instantiating other Firebase services.",
-      [
-        "fetch-network-error"
-        /* AppCheckError.FETCH_NETWORK_ERROR */
-      ]: "Fetch failed to connect to a network. Check Internet connection. Original error: {$originalErrorMessage}.",
-      [
-        "fetch-parse-error"
-        /* AppCheckError.FETCH_PARSE_ERROR */
-      ]: "Fetch client could not parse response. Original error: {$originalErrorMessage}.",
-      [
-        "fetch-status-error"
-        /* AppCheckError.FETCH_STATUS_ERROR */
-      ]: "Fetch server returned an HTTP error status. HTTP status: {$httpStatus}.",
-      [
-        "storage-open"
-        /* AppCheckError.STORAGE_OPEN */
-      ]: "Error thrown when opening storage. Original error: {$originalErrorMessage}.",
-      [
-        "storage-get"
-        /* AppCheckError.STORAGE_GET */
-      ]: "Error thrown when reading from storage. Original error: {$originalErrorMessage}.",
-      [
-        "storage-set"
-        /* AppCheckError.STORAGE_WRITE */
-      ]: "Error thrown when writing to storage. Original error: {$originalErrorMessage}.",
-      [
-        "recaptcha-error"
-        /* AppCheckError.RECAPTCHA_ERROR */
-      ]: "ReCAPTCHA error.",
-      [
-        "initial-throttle"
-        /* AppCheckError.INITIAL_THROTTLE */
-      ]: `{$httpStatus} error. Attempts allowed again after {$time}`,
-      [
-        "throttled"
-        /* AppCheckError.THROTTLED */
-      ]: `Requests throttled due to previous {$httpStatus} error. Attempts allowed again after {$time}`
-    };
-    ERROR_FACTORY2 = new ErrorFactory("appCheck", "AppCheck", ERRORS2);
-    DB_NAME2 = "firebase-app-check-database";
-    DB_VERSION2 = 1;
-    STORE_NAME2 = "firebase-app-check-store";
-    DEBUG_TOKEN_KEY = "debug-token";
-    dbPromise2 = null;
-    logger2 = new Logger("@firebase/app-check");
-    defaultTokenErrorData = { error: "UNKNOWN_ERROR" };
-    AppCheckService = class {
-      constructor(app, heartbeatServiceProvider) {
-        this.app = app;
-        this.heartbeatServiceProvider = heartbeatServiceProvider;
-      }
-      _delete() {
-        const { tokenObservers } = getStateReference(this.app);
-        for (const tokenObserver of tokenObservers) {
-          removeTokenListener(this.app, tokenObserver.next);
-        }
-        return Promise.resolve();
-      }
-    };
-    name3 = "@firebase/app-check";
-    version3 = "0.13.2";
-    CustomProvider = class _CustomProvider {
-      constructor(_customProviderOptions) {
-        this._customProviderOptions = _customProviderOptions;
-      }
-      /**
-       * @internal
-       */
-      async getToken() {
-        const customToken = await this._customProviderOptions.getToken();
-        const issuedAtTimeSeconds = issuedAtTime(customToken.token);
-        const issuedAtTimeMillis = issuedAtTimeSeconds !== null && issuedAtTimeSeconds < Date.now() && issuedAtTimeSeconds > 0 ? issuedAtTimeSeconds * 1e3 : Date.now();
-        return { ...customToken, issuedAtTimeMillis };
-      }
-      /**
-       * @internal
-       */
-      initialize(app) {
-        this._app = app;
-      }
-      /**
-       * @internal
-       */
-      isEqual(otherProvider) {
-        if (otherProvider instanceof _CustomProvider) {
-          return this._customProviderOptions.getToken.toString() === otherProvider._customProviderOptions.getToken.toString();
-        } else {
-          return false;
-        }
-      }
-    };
-    APP_CHECK_NAME = "app-check";
-    APP_CHECK_NAME_INTERNAL = "app-check-internal";
-    registerAppCheck();
-  }
-});
-
-// node_modules/firebase/app-check/dist/esm/index.esm.js
-var init_index_esm7 = __esm({
-  "node_modules/firebase/app-check/dist/esm/index.esm.js"() {
-    init_index_esm6();
-  }
-});
-
 // node_modules/@firebase/ai/dist/esm/index.esm.js
 function encodeInstanceIdentifier(backend) {
   if (backend instanceof GoogleAIBackend) {
@@ -2946,7 +2146,7 @@ function chromeAdapterFactory(mode, window2, params) {
     return new ChromeAdapterImpl(languageModel, mode, params);
   }
 }
-function factory2(container, { instanceIdentifier }) {
+function factory(container, { instanceIdentifier }) {
   if (!instanceIdentifier) {
     throw new AIError(AIErrorCode.ERROR, "AIService instance identifier is undefined.");
   }
@@ -3010,7 +2210,7 @@ async function getHeaders(url) {
     if (appCheckToken) {
       headers.append("X-Firebase-AppCheck", appCheckToken.token);
       if (appCheckToken.error) {
-        logger3.warn(`Unable to obtain a valid App Check token: ${appCheckToken.error.message}`);
+        logger2.warn(`Unable to obtain a valid App Check token: ${appCheckToken.error.message}`);
       }
     }
   }
@@ -3030,7 +2230,7 @@ async function makeRequest(requestUrlParams, body) {
   const internalAbortController = new AbortController();
   const fetchTimeoutId = setTimeout(() => {
     internalAbortController.abort(new DOMException(TIMEOUT_EXPIRED_MESSAGE, ABORT_ERROR_NAME));
-    logger3.debug(`Aborting request to ${url} due to timeout (${timeoutMillis}ms)`);
+    logger2.debug(`Aborting request to ${url} due to timeout (${timeoutMillis}ms)`);
   }, timeoutMillis);
   const combinedSignal = AbortSignal.any(externalSignal ? [externalSignal, internalAbortController.signal] : [internalAbortController.signal]);
   if (externalSignal && externalSignal.aborted) {
@@ -3085,7 +2285,7 @@ async function makeRequest(requestUrlParams, body) {
 function hasValidCandidates(response) {
   if (response.candidates && response.candidates.length > 0) {
     if (response.candidates.length > 1) {
-      logger3.warn(`This response had ${response.candidates.length} candidates. Returning text from the first candidate only. Access response.candidates directly to use the other candidates.`);
+      logger2.warn(`This response had ${response.candidates.length} candidates. Returning text from the first candidate only. Access response.candidates directly to use the other candidates.`);
     }
     if (hadBadFinishReason(response.candidates[0])) {
       throw new AIError(AIErrorCode.RESPONSE_ERROR, `Response error: ${formatBlockErrorMessage(response)}. Response body stored in error.response`, {
@@ -3398,7 +2598,7 @@ function mapGenerateContentRequest(generateContentRequest) {
   if (generateContentRequest.generationConfig?.topK) {
     const roundedTopK = Math.round(generateContentRequest.generationConfig.topK);
     if (roundedTopK !== generateContentRequest.generationConfig.topK) {
-      logger3.warn("topK in GenerationConfig has been rounded to the nearest integer to match the format for requests to the Gemini Developer API.");
+      logger2.warn("topK in GenerationConfig has been rounded to the nearest integer to match the format for requests to the Gemini Developer API.");
       generateContentRequest.generationConfig.topK = roundedTopK;
     }
   }
@@ -3835,22 +3035,22 @@ function getAI(app = getApp(), options) {
   const AIProvider = _getProvider(app, AI_TYPE);
   const backend = options?.backend ?? new GoogleAIBackend();
   const identifier = encodeInstanceIdentifier(backend);
-  const aiInstance2 = AIProvider.getImmediate({
+  const aiInstance = AIProvider.getImmediate({
     identifier
   });
-  const existingOptions = aiInstance2.options;
+  const existingOptions = aiInstance.options;
   if (existingOptions) {
     const requested = options?.useLimitedUseAppCheckTokens;
     const existing = !!existingOptions.useLimitedUseAppCheckTokens;
     if (requested != null && !!requested !== existing) {
       throw new AIError(AIErrorCode.ALREADY_INITIALIZED, `getAI() has already been called for app "${app.name}" and this backend with useLimitedUseAppCheckTokens: ${existing}. This option cannot be changed after the AI instance has been initialized. Pass the desired options to the first getAI() call for this app and backend, or omit useLimitedUseAppCheckTokens to reuse the existing instance.`);
     }
-    return aiInstance2;
+    return aiInstance;
   }
-  aiInstance2.options = {
+  aiInstance.options = {
     useLimitedUseAppCheckTokens: options?.useLimitedUseAppCheckTokens ?? false
   };
-  return aiInstance2;
+  return aiInstance;
 }
 function getGenerativeModel(ai, modelParams, requestOptions) {
   const hybridParams = modelParams;
@@ -3858,7 +3058,7 @@ function getGenerativeModel(ai, modelParams, requestOptions) {
   if (hybridParams.mode) {
     for (const param of Object.keys(modelParams)) {
       if (!hybridParamKeys.includes(param)) {
-        logger3.warn(`When a hybrid inference mode is specified (mode is currently set to ${hybridParams.mode}), "${param}" cannot be configured at the top level. Configuration for in-cloud and on-device must be done separately in inCloudParams and onDeviceParams. Configuration values set outside of inCloudParams and onDeviceParams will be ignored.`);
+        logger2.warn(`When a hybrid inference mode is specified (mode is currently set to ${hybridParams.mode}), "${param}" cannot be configured at the top level. Configuration for in-cloud and on-device must be done separately in inCloudParams and onDeviceParams. Configuration values set outside of inCloudParams and onDeviceParams will be ignored.`);
       }
     }
     inCloudParams = hybridParams.inCloudParams || {
@@ -3878,27 +3078,27 @@ function getGenerativeModel(ai, modelParams, requestOptions) {
 function registerAI() {
   _registerComponent(new Component(
     AI_TYPE,
-    factory2,
+    factory,
     "PUBLIC"
     /* ComponentType.PUBLIC */
   ).setMultipleInstances(true));
-  registerVersion(name4, version4);
-  registerVersion(name4, version4, "esm2020");
+  registerVersion(name3, version3);
+  registerVersion(name3, version3, "esm2020");
 }
-var name4, version4, AI_TYPE, DEFAULT_LOCATION, DEFAULT_DOMAIN, DEFAULT_API_VERSION, PACKAGE_VERSION, LANGUAGE_TAG, HYBRID_TAG, DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_HYBRID_IN_CLOUD_MODEL, AIError, POSSIBLE_ROLES, HarmSeverity, FinishReason, InferenceMode, InferenceSource, AIErrorCode, BackendType, Backend, GoogleAIBackend, AgentPlatformBackend, logger3, Availability, defaultExpectedText, defaultExpectedInputs, defaultExpectedOutputs, ChromeAdapterImpl, AIService, AIModel, TIMEOUT_EXPIRED_MESSAGE, ABORT_ERROR_NAME, RequestURL, badFinishReasons, responseLineRE, errorsCausingFallback, SILENT_ERROR, DEFAULT_MAX_SEQUENTIAL_FUNCTION_CALLS, ChatSessionBase, VALID_PART_FIELDS, VALID_PARTS_PER_ROLE, VALID_PREVIOUS_CONTENT_ROLES, ChatSessionImpl, GenerativeModel, AUDIO_PROCESSOR_NAME, audioProcessorWorkletString, hybridParamKeys;
-var init_index_esm8 = __esm({
+var name3, version3, AI_TYPE, DEFAULT_LOCATION, DEFAULT_DOMAIN, DEFAULT_API_VERSION, PACKAGE_VERSION, LANGUAGE_TAG, HYBRID_TAG, DEFAULT_FETCH_TIMEOUT_MS, DEFAULT_HYBRID_IN_CLOUD_MODEL, AIError, POSSIBLE_ROLES, HarmSeverity, FinishReason, InferenceMode, InferenceSource, AIErrorCode, BackendType, Backend, GoogleAIBackend, AgentPlatformBackend, logger2, Availability, defaultExpectedText, defaultExpectedInputs, defaultExpectedOutputs, ChromeAdapterImpl, AIService, AIModel, TIMEOUT_EXPIRED_MESSAGE, ABORT_ERROR_NAME, RequestURL, badFinishReasons, responseLineRE, errorsCausingFallback, SILENT_ERROR, DEFAULT_MAX_SEQUENTIAL_FUNCTION_CALLS, ChatSessionBase, VALID_PART_FIELDS, VALID_PARTS_PER_ROLE, VALID_PREVIOUS_CONTENT_ROLES, ChatSessionImpl, GenerativeModel, AUDIO_PROCESSOR_NAME, audioProcessorWorkletString, hybridParamKeys;
+var init_index_esm6 = __esm({
   "node_modules/@firebase/ai/dist/esm/index.esm.js"() {
     init_index_esm4();
     init_index_esm2();
     init_index_esm();
     init_index_esm3();
-    name4 = "@firebase/ai";
-    version4 = "3.1.0";
+    name3 = "@firebase/ai";
+    version3 = "3.1.0";
     AI_TYPE = "AI";
     DEFAULT_LOCATION = "global";
     DEFAULT_DOMAIN = "firebasevertexai.googleapis.com";
     DEFAULT_API_VERSION = "v1beta";
-    PACKAGE_VERSION = version4;
+    PACKAGE_VERSION = version3;
     LANGUAGE_TAG = "gl-js";
     HYBRID_TAG = "hybrid";
     DEFAULT_FETCH_TIMEOUT_MS = 180 * 1e3;
@@ -4143,7 +3343,7 @@ var init_index_esm8 = __esm({
         return `/${DEFAULT_API_VERSION}/projects/${project}/locations/${this.location}/templates/${templateId}`;
       }
     };
-    logger3 = new Logger("@firebase/ai");
+    logger2 = new Logger("@firebase/ai");
     (function(Availability2) {
       Availability2["UNAVAILABLE"] = "unavailable";
       Availability2["DOWNLOADABLE"] = "downloadable";
@@ -4206,11 +3406,11 @@ var init_index_esm8 = __esm({
        */
       async isAvailable(request) {
         if (!this.mode) {
-          logger3.debug(`On-device inference unavailable because mode is undefined.`);
+          logger2.debug(`On-device inference unavailable because mode is undefined.`);
           return false;
         }
         if (this.mode === InferenceMode.ONLY_IN_CLOUD) {
-          logger3.debug(`On-device inference unavailable because mode is "only_in_cloud".`);
+          logger2.debug(`On-device inference unavailable because mode is "only_in_cloud".`);
           return false;
         }
         const availability = await this.languageModelProvider?.availability(this.onDeviceParams.createOptions);
@@ -4218,7 +3418,7 @@ var init_index_esm8 = __esm({
           if (availability === Availability.UNAVAILABLE) {
             throw new AIError(AIErrorCode.API_NOT_ENABLED, "Local LanguageModel API not available in this environment.");
           } else if (availability === Availability.DOWNLOADABLE || availability === Availability.DOWNLOADING) {
-            logger3.debug(`Waiting for download of LanguageModel to complete.`);
+            logger2.debug(`Waiting for download of LanguageModel to complete.`);
             try {
               await this.downloadPromise;
             } catch (e2) {
@@ -4229,11 +3429,11 @@ var init_index_esm8 = __esm({
           return true;
         }
         if (availability !== Availability.AVAILABLE) {
-          logger3.debug(`On-device inference unavailable because availability is "${availability}".`);
+          logger2.debug(`On-device inference unavailable because availability is "${availability}".`);
           return false;
         }
         if (!_ChromeAdapterImpl.isOnDeviceRequest(request)) {
-          logger3.debug(`On-device inference unavailable because request is incompatible.`);
+          logger2.debug(`On-device inference unavailable because request is incompatible.`);
           return false;
         }
         return true;
@@ -4276,17 +3476,17 @@ var init_index_esm8 = __esm({
        */
       static isOnDeviceRequest(request) {
         if (request.contents.length === 0) {
-          logger3.debug("Empty prompt rejected for on-device inference.");
+          logger2.debug("Empty prompt rejected for on-device inference.");
           return false;
         }
         for (const content of request.contents) {
           if (content.parts.some((part) => "functionResponse" in part)) {
-            logger3.debug(`Content with a function response part rejected for on-device inference.`);
+            logger2.debug(`Content with a function response part rejected for on-device inference.`);
             return false;
           }
           for (const part of content.parts) {
             if ("inlineData" in part && part.inlineData && _ChromeAdapterImpl.SUPPORTED_MIME_TYPES.indexOf(part.inlineData.mimeType) === -1) {
-              logger3.debug(`Unsupported mime type "${part.inlineData.mimeType}" rejected for on-device inference.`);
+              logger2.debug(`Unsupported mime type "${part.inlineData.mimeType}" rejected for on-device inference.`);
               return false;
             }
           }
@@ -4627,7 +3827,7 @@ var init_index_esm8 = __esm({
               } else {
                 const blockErrorMessage = formatBlockErrorMessage(result.response);
                 if (blockErrorMessage) {
-                  logger3.warn(`sendMessage() was unsuccessful. ${blockErrorMessage}. Inspect response object for details.`);
+                  logger2.warn(`sendMessage() was unsuccessful. ${blockErrorMessage}. Inspect response object for details.`);
                 }
               }
             } else {
@@ -4635,7 +3835,7 @@ var init_index_esm8 = __esm({
             }
           } while (functionCalls && functionCallTurnCount < functionCallMaxTurns);
           if (functionCalls && functionCallTurnCount >= functionCallMaxTurns) {
-            logger3.warn(`Automatic function calling exceeded the limit of ${functionCallMaxTurns} function calls. Returning last model response.`);
+            logger2.warn(`Automatic function calling exceeded the limit of ${functionCallMaxTurns} function calls. Returning last model response.`);
           }
         });
         await this._sendPromise;
@@ -4682,7 +3882,7 @@ var init_index_esm8 = __esm({
             }
           } while (functionCalls && functionCallTurnCount < functionCallMaxTurns);
           if (functionCalls && functionCallTurnCount >= functionCallMaxTurns) {
-            logger3.warn(`Automatic function calling exceeded the limit of ${functionCallMaxTurns} function calls. Returning last model response.`);
+            logger2.warn(`Automatic function calling exceeded the limit of ${functionCallMaxTurns} function calls. Returning last model response.`);
           }
           return { stream: result.stream, response: result.response };
         };
@@ -4700,12 +3900,12 @@ var init_index_esm8 = __esm({
           } else {
             const blockErrorMessage = formatBlockErrorMessage(response);
             if (blockErrorMessage) {
-              logger3.warn(`sendMessageStream() was unsuccessful. ${blockErrorMessage}. Inspect response object for details.`);
+              logger2.warn(`sendMessageStream() was unsuccessful. ${blockErrorMessage}. Inspect response object for details.`);
             }
           }
         }).catch((e2) => {
           if (e2.message !== SILENT_ERROR && e2.name !== "AbortError") {
-            logger3.error(e2);
+            logger2.error(e2);
           }
         });
         return streamPromise;
@@ -4925,7 +4125,7 @@ var init_index_esm8 = __esm({
           if (this.chromeAdapter.mode === InferenceMode.ONLY_ON_DEVICE) {
             throw notEnabledError;
           } else {
-            logger3.debug(notEnabledError.message);
+            logger2.debug(notEnabledError.message);
           }
         }
         await this.chromeAdapter.downloadPromise;
@@ -5078,8 +4278,835 @@ var init_index_esm8 = __esm({
 });
 
 // node_modules/firebase/ai/dist/esm/index.esm.js
-var init_index_esm9 = __esm({
+var init_index_esm7 = __esm({
   "node_modules/firebase/ai/dist/esm/index.esm.js"() {
+    init_index_esm6();
+  }
+});
+
+// src/shared/themes.js
+function applyTheme(languageId, target = document?.documentElement) {
+  const theme = THEMES[languageId] || THEMES.ja;
+  if (!target) return theme;
+  for (const [key, value] of Object.entries(theme.vars)) {
+    target.style.setProperty(key, value);
+  }
+  return theme;
+}
+var svgPattern, THEMES, LANGUAGES, LANGUAGE_PHOTOS;
+var init_themes = __esm({
+  "src/shared/themes.js"() {
+    svgPattern = (svgInner) => `url("data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">${svgInner}</svg>`
+    )}")`;
+    THEMES = {
+      ja: {
+        id: "ja",
+        name: "Japanese",
+        nativeName: "\u65E5\u672C\u8A9E",
+        vars: {
+          "--accent": "#6B1A2B",
+          "--tint": "#EFD6D0",
+          "--secondary": "#541321",
+          "--pattern": "none"
+        }
+      },
+      de: {
+        id: "de",
+        name: "German",
+        nativeName: "Deutsch",
+        vars: {
+          "--accent": "#355e4b",
+          "--tint": "#eff5f2",
+          "--secondary": "#557d6a",
+          "--pattern": svgPattern(
+            `<path d="M0 24H48M24 0V48" stroke="#355e4b" stroke-opacity="0.06" stroke-width="1"/><rect x="16" y="16" width="16" height="16" stroke="#355e4b" stroke-opacity="0.06" stroke-width="1"/>`
+          )
+        }
+      },
+      es: {
+        id: "es",
+        name: "Spanish",
+        nativeName: "Espa\xF1ol",
+        vars: {
+          "--accent": "#9e3b33",
+          "--tint": "#faf1f0",
+          "--secondary": "#b85c54",
+          "--pattern": svgPattern(
+            `<path d="M24 6L42 24L24 42L6 24Z" stroke="#9e3b33" stroke-opacity="0.07" stroke-width="1"/>`
+          )
+        }
+      },
+      sa: {
+        id: "sa",
+        name: "Sanskrit",
+        nativeName: "\u0938\u0902\u0938\u094D\u0915\u0943\u0924\u092E\u094D",
+        vars: {
+          "--accent": "#7c6230",
+          "--tint": "#f7f4ec",
+          "--secondary": "#997d49",
+          "--pattern": svgPattern(
+            `<circle cx="24" cy="24" r="14" stroke="#7c6230" stroke-opacity="0.07" stroke-width="1"/><path d="M24 6V42M6 24H42" stroke="#7c6230" stroke-opacity="0.05" stroke-width="1"/>`
+          )
+        }
+      },
+      ar: {
+        id: "ar",
+        name: "Arabic",
+        nativeName: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629",
+        vars: {
+          "--accent": "#1f6361",
+          "--tint": "#edf5f4",
+          "--secondary": "#3e807e",
+          "--pattern": svgPattern(
+            `<rect x="12" y="12" width="24" height="24" stroke="#1f6361" stroke-opacity="0.06" stroke-width="1"/><rect x="12" y="12" width="24" height="24" transform="rotate(45 24 24)" stroke="#1f6361" stroke-opacity="0.06" stroke-width="1"/>`
+          )
+        }
+      },
+      fr: {
+        id: "fr",
+        name: "French",
+        nativeName: "Fran\xE7ais",
+        vars: {
+          "--accent": "#2b4570",
+          "--tint": "#eff2f8",
+          "--secondary": "#4c6591",
+          "--pattern": svgPattern(
+            `<path d="M0 16H48M0 32H48" stroke="#2b4570" stroke-opacity="0.05" stroke-width="1"/><circle cx="24" cy="24" r="6" stroke="#2b4570" stroke-opacity="0.07" stroke-width="1"/>`
+          )
+        }
+      },
+      ko: {
+        id: "ko",
+        name: "Korean",
+        nativeName: "\uD55C\uAD6D\uC5B4",
+        vars: {
+          "--accent": "#3b6e6c",
+          "--tint": "#eff6f5",
+          "--secondary": "#5c8c8a",
+          "--pattern": svgPattern(
+            `<circle cx="24" cy="24" r="12" stroke="#3b6e6c" stroke-opacity="0.07" stroke-width="1"/><path d="M12 24A12 12 0 0 1 36 24" stroke="#3b6e6c" stroke-opacity="0.06" stroke-width="1"/>`
+          )
+        }
+      },
+      zh: {
+        id: "zh",
+        name: "Mandarin Chinese",
+        nativeName: "\u4E2D\u6587",
+        vars: {
+          "--accent": "#8c302c",
+          "--tint": "#f9f0ef",
+          "--secondary": "#a8524e",
+          "--pattern": svgPattern(
+            `<rect x="10" y="10" width="28" height="28" rx="3" stroke="#8c302c" stroke-opacity="0.06" stroke-width="1"/><path d="M18 18H30V30H18Z" stroke="#8c302c" stroke-opacity="0.05" stroke-width="1"/>`
+          )
+        }
+      },
+      it: {
+        id: "it",
+        name: "Italian",
+        nativeName: "Italiano",
+        vars: {
+          "--accent": "#4d6639",
+          "--tint": "#f2f6ee",
+          "--secondary": "#6c8557",
+          "--pattern": svgPattern(
+            `<path d="M12 36C12 22 36 22 36 36" stroke="#4d6639" stroke-opacity="0.07" stroke-width="1"/><path d="M12 12H36" stroke="#4d6639" stroke-opacity="0.05" stroke-width="1"/>`
+          )
+        }
+      },
+      pt: {
+        id: "pt",
+        name: "Portuguese",
+        nativeName: "Portugu\xEAs",
+        vars: {
+          "--accent": "#275d8c",
+          "--tint": "#eef4f9",
+          "--secondary": "#4a7ca8",
+          "--pattern": svgPattern(
+            `<path d="M0 24Q12 16 24 24T48 24" stroke="#275d8c" stroke-opacity="0.07" stroke-width="1"/>`
+          )
+        }
+      },
+      hi: {
+        id: "hi",
+        name: "Hindi",
+        nativeName: "\u0939\u093F\u0928\u094D\u0926\u0940",
+        vars: {
+          "--accent": "#1d6a73",
+          "--tint": "#edf6f7",
+          "--secondary": "#3e8991",
+          "--pattern": svgPattern(
+            `<polygon points="24,8 38,34 10,34" stroke="#1d6a73" stroke-opacity="0.06" stroke-width="1"/>`
+          )
+        }
+      },
+      ru: {
+        id: "ru",
+        name: "Russian",
+        nativeName: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+        vars: {
+          "--accent": "#3e5469",
+          "--tint": "#f0f3f6",
+          "--secondary": "#5d7387",
+          "--pattern": svgPattern(
+            `<path d="M0 48L48 0M-12 12L12 -12M36 60L60 36" stroke="#3e5469" stroke-opacity="0.05" stroke-width="1"/>`
+          )
+        }
+      },
+      tr: {
+        id: "tr",
+        name: "Turkish",
+        nativeName: "T\xFCrk\xE7e",
+        vars: {
+          "--accent": "#206a78",
+          "--tint": "#edf5f7",
+          "--secondary": "#438794",
+          "--pattern": svgPattern(
+            `<circle cx="24" cy="24" r="10" stroke="#206a78" stroke-opacity="0.07" stroke-width="1"/><circle cx="28" cy="24" r="8" stroke="#206a78" stroke-opacity="0.05" stroke-width="1"/>`
+          )
+        }
+      },
+      nl: {
+        id: "nl",
+        name: "Dutch",
+        nativeName: "Nederlands",
+        vars: {
+          "--accent": "#294d80",
+          "--tint": "#eef3f9",
+          "--secondary": "#4c6fa0",
+          "--pattern": svgPattern(
+            `<rect x="14" y="14" width="20" height="20" stroke="#294d80" stroke-opacity="0.06" stroke-width="1"/><circle cx="24" cy="24" r="3" stroke="#294d80" stroke-opacity="0.07" stroke-width="1"/>`
+          )
+        }
+      },
+      el: {
+        id: "el",
+        name: "Greek",
+        nativeName: "\u0395\u03BB\u03BB\u03B7\u03BD\u03B9\u03BA\u03AC",
+        vars: {
+          "--accent": "#1e5b88",
+          "--tint": "#eef5fb",
+          "--secondary": "#4a7fa8",
+          "--pattern": svgPattern(
+            `<circle cx="24" cy="24" r="10" stroke="#1e5b88" stroke-opacity="0.06" stroke-width="1"/><path d="M14 24h20" stroke="#1e5b88" stroke-opacity="0.06" stroke-width="1"/>`
+          )
+        }
+      }
+    };
+    LANGUAGES = Object.values(THEMES).map(({ id, name: name6, nativeName }) => ({
+      id,
+      name: name6,
+      nativeName
+    }));
+    LANGUAGE_PHOTOS = {
+      ja: "places/japan.jpg",
+      de: "places/germany.jpg",
+      es: "places/spain.jpg",
+      sa: "places/india.jpg",
+      ar: "places/arabic.jpg",
+      fr: "places/france.jpg",
+      ko: "places/korea.jpg",
+      zh: "places/china.jpg",
+      it: "places/italy.jpg",
+      pt: "places/portugal.jpg",
+      hi: "places/india.jpg",
+      ru: "places/russia.jpg",
+      tr: "places/turkey.jpg",
+      nl: "places/dutch.jpg",
+      el: "places/greece.jpg"
+    };
+  }
+});
+
+// node_modules/@firebase/app-check/dist/esm/index.esm.js
+function getStateReference(app) {
+  return APP_CHECK_STATES.get(app) || { ...DEFAULT_STATE };
+}
+function getDebugState() {
+  return DEBUG_STATE;
+}
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+function ensureActivated(app) {
+  if (!getStateReference(app).activated) {
+    throw ERROR_FACTORY2.create("use-before-activation", {
+      appName: app.name
+    });
+  }
+}
+async function exchangeToken({ url, body }, heartbeatServiceProvider) {
+  const headers = {
+    "Content-Type": "application/json"
+  };
+  const heartbeatService = heartbeatServiceProvider.getImmediate({
+    optional: true
+  });
+  if (heartbeatService) {
+    const heartbeatsHeader = await heartbeatService.getHeartbeatsHeader();
+    if (heartbeatsHeader) {
+      headers["X-Firebase-Client"] = heartbeatsHeader;
+    }
+  }
+  const options = {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers
+  };
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch (originalError) {
+    throw ERROR_FACTORY2.create("fetch-network-error", {
+      originalErrorMessage: originalError?.message
+    });
+  }
+  if (response.status !== 200) {
+    throw ERROR_FACTORY2.create("fetch-status-error", {
+      httpStatus: response.status
+    });
+  }
+  let responseBody;
+  try {
+    responseBody = await response.json();
+  } catch (originalError) {
+    throw ERROR_FACTORY2.create("fetch-parse-error", {
+      originalErrorMessage: originalError?.message
+    });
+  }
+  const match = responseBody.ttl.match(/^([\d.]+)(s)$/);
+  if (!match || !match[2] || isNaN(Number(match[1]))) {
+    throw ERROR_FACTORY2.create("fetch-parse-error", {
+      originalErrorMessage: `ttl field (timeToLive) is not in standard Protobuf Duration format: ${responseBody.ttl}`
+    });
+  }
+  const timeToLiveAsNumber = Number(match[1]) * 1e3;
+  const now = Date.now();
+  return {
+    token: responseBody.token,
+    expireTimeMillis: now + timeToLiveAsNumber,
+    issuedAtTimeMillis: now
+  };
+}
+function getExchangeDebugTokenRequest(app, debugToken) {
+  const { projectId, appId, apiKey } = app.options;
+  return {
+    url: `${BASE_ENDPOINT}/projects/${projectId}/apps/${appId}:${EXCHANGE_DEBUG_TOKEN_METHOD}?key=${apiKey}`,
+    body: {
+      // eslint-disable-next-line
+      debug_token: debugToken
+    }
+  };
+}
+function getDBPromise() {
+  if (dbPromise2) {
+    return dbPromise2;
+  }
+  dbPromise2 = new Promise((resolve, reject) => {
+    try {
+      const request = indexedDB.open(DB_NAME2, DB_VERSION2);
+      request.onsuccess = (event) => {
+        resolve(event.target.result);
+      };
+      request.onerror = (event) => {
+        reject(ERROR_FACTORY2.create("storage-open", {
+          originalErrorMessage: event.target.error?.message
+        }));
+      };
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        switch (event.oldVersion) {
+          case 0:
+            db.createObjectStore(STORE_NAME2, {
+              keyPath: "compositeKey"
+            });
+        }
+      };
+    } catch (e2) {
+      reject(ERROR_FACTORY2.create("storage-open", {
+        originalErrorMessage: e2?.message
+      }));
+    }
+  });
+  return dbPromise2;
+}
+function writeTokenToIndexedDB(app, token) {
+  return write(computeKey2(app), token);
+}
+async function write(key, value) {
+  const db = await getDBPromise();
+  const transaction = db.transaction(STORE_NAME2, "readwrite");
+  const store = transaction.objectStore(STORE_NAME2);
+  const request = store.put({
+    compositeKey: key,
+    value
+  });
+  return new Promise((resolve, reject) => {
+    request.onsuccess = (_event) => {
+      resolve();
+    };
+    transaction.onerror = (event) => {
+      reject(ERROR_FACTORY2.create("storage-set", {
+        originalErrorMessage: event.target.error?.message
+      }));
+    };
+  });
+}
+function computeKey2(app) {
+  return `${app.options.appId}-${app.name}`;
+}
+function writeTokenToStorage(app, token) {
+  if (isIndexedDBAvailable()) {
+    return writeTokenToIndexedDB(app, token).catch((e2) => {
+      logger3.warn(`Failed to write token to IndexedDB. Error: ${e2}`);
+    });
+  }
+  return Promise.resolve();
+}
+function isDebugMode() {
+  const debugState = getDebugState();
+  return debugState.enabled;
+}
+async function getDebugToken() {
+  const state = getDebugState();
+  if (state.enabled && state.token) {
+    return state.token.promise;
+  } else {
+    throw Error(`
+            Can't get debug token in production mode.
+        `);
+  }
+}
+function formatDummyToken(tokenErrorData) {
+  return base64.encodeString(
+    JSON.stringify(tokenErrorData),
+    /* webSafe= */
+    false
+  );
+}
+async function getToken$2(appCheck, forceRefresh = false, shouldLogErrors = false) {
+  const app = appCheck.app;
+  ensureActivated(app);
+  const state = getStateReference(app);
+  let token = state.token;
+  let error = void 0;
+  if (token && !isValid(token)) {
+    state.token = void 0;
+    token = void 0;
+  }
+  if (!token) {
+    const cachedToken = await state.cachedTokenPromise;
+    if (cachedToken) {
+      if (isValid(cachedToken)) {
+        token = cachedToken;
+      } else {
+        await writeTokenToStorage(app, void 0);
+      }
+    }
+  }
+  if (!forceRefresh && token && isValid(token)) {
+    return {
+      token: token.token
+    };
+  }
+  let shouldCallListeners = false;
+  if (isDebugMode()) {
+    try {
+      const debugToken = await getDebugToken();
+      if (!state.exchangeTokenPromise) {
+        state.exchangeTokenPromise = exchangeToken(getExchangeDebugTokenRequest(app, debugToken), appCheck.heartbeatServiceProvider).finally(() => {
+          state.exchangeTokenPromise = void 0;
+        });
+        shouldCallListeners = true;
+      }
+      const tokenFromDebugExchange = await state.exchangeTokenPromise;
+      await writeTokenToStorage(app, tokenFromDebugExchange);
+      state.token = tokenFromDebugExchange;
+      return { token: tokenFromDebugExchange.token };
+    } catch (e2) {
+      if (e2.code === `appCheck/${"throttled"}` || e2.code === `appCheck/${"initial-throttle"}`) {
+        logger3.warn(e2.message);
+      } else if (shouldLogErrors) {
+        logger3.error(e2);
+      }
+      return makeDummyTokenResult(e2);
+    }
+  }
+  try {
+    if (!state.exchangeTokenPromise) {
+      state.exchangeTokenPromise = state.provider.getToken().finally(() => {
+        state.exchangeTokenPromise = void 0;
+      });
+      shouldCallListeners = true;
+    }
+    token = await getStateReference(app).exchangeTokenPromise;
+  } catch (e2) {
+    if (e2.code === `appCheck/${"throttled"}` || e2.code === `appCheck/${"initial-throttle"}`) {
+      logger3.warn(e2.message);
+    } else if (shouldLogErrors) {
+      logger3.error(e2);
+    }
+    error = e2;
+  }
+  let interopTokenResult;
+  if (!token) {
+    interopTokenResult = makeDummyTokenResult(error);
+  } else if (error) {
+    if (isValid(token)) {
+      interopTokenResult = {
+        token: token.token,
+        internalError: error
+      };
+    } else {
+      interopTokenResult = makeDummyTokenResult(error);
+    }
+  } else {
+    interopTokenResult = {
+      token: token.token
+    };
+    state.token = token;
+    await writeTokenToStorage(app, token);
+  }
+  if (shouldCallListeners) {
+    notifyTokenListeners(app, interopTokenResult);
+  }
+  return interopTokenResult;
+}
+async function getLimitedUseToken$1(appCheck) {
+  const app = appCheck.app;
+  ensureActivated(app);
+  const { provider } = getStateReference(app);
+  if (isDebugMode()) {
+    const debugToken = await getDebugToken();
+    const request = getExchangeDebugTokenRequest(app, debugToken);
+    request.body["limited_use"] = true;
+    const { token } = await exchangeToken(request, appCheck.heartbeatServiceProvider);
+    return { token };
+  } else {
+    const { token } = await provider.getToken(
+      true
+      /* isLimitedUse */
+    );
+    return { token };
+  }
+}
+function addTokenListener(appCheck, type, listener, onError) {
+  const { app } = appCheck;
+  const state = getStateReference(app);
+  const tokenObserver = {
+    next: listener,
+    error: onError,
+    type
+  };
+  state.tokenObservers = [...state.tokenObservers, tokenObserver];
+  if (state.token && isValid(state.token)) {
+    const validToken = state.token;
+    Promise.resolve().then(() => {
+      listener({ token: validToken.token });
+      initTokenRefresher(appCheck);
+    }).catch(() => {
+    });
+  }
+  void state.cachedTokenPromise.then(() => initTokenRefresher(appCheck));
+}
+function removeTokenListener(app, listener) {
+  const state = getStateReference(app);
+  const newObservers = state.tokenObservers.filter((tokenObserver) => tokenObserver.next !== listener);
+  if (newObservers.length === 0 && state.tokenRefresher && state.tokenRefresher.isRunning()) {
+    state.tokenRefresher.stop();
+  }
+  state.tokenObservers = newObservers;
+}
+function initTokenRefresher(appCheck) {
+  const { app } = appCheck;
+  const state = getStateReference(app);
+  let refresher = state.tokenRefresher;
+  if (!refresher) {
+    refresher = createTokenRefresher(appCheck);
+    state.tokenRefresher = refresher;
+  }
+  if (!refresher.isRunning() && state.isTokenAutoRefreshEnabled) {
+    refresher.start();
+  }
+}
+function createTokenRefresher(appCheck) {
+  const { app } = appCheck;
+  return new Refresher(
+    // Keep in mind when this fails for any reason other than the ones
+    // for which we should retry, it will effectively stop the proactive refresh.
+    async () => {
+      const state = getStateReference(app);
+      let result;
+      if (!state.token) {
+        result = await getToken$2(appCheck);
+      } else {
+        result = await getToken$2(appCheck, true);
+      }
+      if (result.error) {
+        throw result.error;
+      }
+      if (result.internalError) {
+        throw result.internalError;
+      }
+    },
+    () => {
+      return true;
+    },
+    () => {
+      const state = getStateReference(app);
+      if (state.token) {
+        let nextRefreshTimeMillis = state.token.issuedAtTimeMillis + (state.token.expireTimeMillis - state.token.issuedAtTimeMillis) * 0.5 + 5 * 60 * 1e3;
+        const latestAllowableRefresh = state.token.expireTimeMillis - 5 * 60 * 1e3;
+        nextRefreshTimeMillis = Math.min(nextRefreshTimeMillis, latestAllowableRefresh);
+        return Math.max(0, nextRefreshTimeMillis - Date.now());
+      } else {
+        return 0;
+      }
+    },
+    TOKEN_REFRESH_TIME.RETRIAL_MIN_WAIT,
+    TOKEN_REFRESH_TIME.RETRIAL_MAX_WAIT
+  );
+}
+function notifyTokenListeners(app, token) {
+  const observers = getStateReference(app).tokenObservers;
+  for (const observer of observers) {
+    try {
+      if (observer.type === "EXTERNAL" && token.error != null) {
+        observer.error(token.error);
+      } else {
+        observer.next(token);
+      }
+    } catch (e2) {
+    }
+  }
+}
+function isValid(token) {
+  return token.expireTimeMillis - Date.now() > 0;
+}
+function makeDummyTokenResult(error) {
+  return {
+    token: formatDummyToken(defaultTokenErrorData),
+    error
+  };
+}
+function factory2(app, heartbeatServiceProvider) {
+  return new AppCheckService(app, heartbeatServiceProvider);
+}
+function internalFactory(appCheck) {
+  return {
+    getToken: (forceRefresh) => getToken$2(appCheck, forceRefresh),
+    getLimitedUseToken: () => getLimitedUseToken$1(appCheck),
+    addTokenListener: (listener) => addTokenListener(appCheck, "INTERNAL", listener),
+    removeTokenListener: (listener) => removeTokenListener(appCheck.app, listener)
+  };
+}
+function registerAppCheck() {
+  _registerComponent(new Component(
+    APP_CHECK_NAME,
+    (container) => {
+      const app = container.getProvider("app").getImmediate();
+      const heartbeatServiceProvider = container.getProvider("heartbeat");
+      return factory2(app, heartbeatServiceProvider);
+    },
+    "PUBLIC"
+    /* ComponentType.PUBLIC */
+  ).setInstantiationMode(
+    "EXPLICIT"
+    /* InstantiationMode.EXPLICIT */
+  ).setInstanceCreatedCallback((container, _identifier, _appcheckService) => {
+    container.getProvider(APP_CHECK_NAME_INTERNAL).initialize();
+  }));
+  _registerComponent(new Component(
+    APP_CHECK_NAME_INTERNAL,
+    (container) => {
+      const appCheck = container.getProvider("app-check").getImmediate();
+      return internalFactory(appCheck);
+    },
+    "PUBLIC"
+    /* ComponentType.PUBLIC */
+  ).setInstantiationMode(
+    "EXPLICIT"
+    /* InstantiationMode.EXPLICIT */
+  ));
+  registerVersion(name4, version4);
+}
+var APP_CHECK_STATES, DEFAULT_STATE, DEBUG_STATE, BASE_ENDPOINT, EXCHANGE_DEBUG_TOKEN_METHOD, TOKEN_REFRESH_TIME, ONE_DAY, Refresher, ERRORS2, ERROR_FACTORY2, DB_NAME2, DB_VERSION2, STORE_NAME2, dbPromise2, logger3, defaultTokenErrorData, AppCheckService, name4, version4, APP_CHECK_NAME, APP_CHECK_NAME_INTERNAL;
+var init_index_esm8 = __esm({
+  "node_modules/@firebase/app-check/dist/esm/index.esm.js"() {
+    init_index_esm4();
+    init_index_esm2();
+    init_index_esm();
+    init_index_esm3();
+    APP_CHECK_STATES = /* @__PURE__ */ new Map();
+    DEFAULT_STATE = {
+      activated: false,
+      tokenObservers: []
+    };
+    DEBUG_STATE = {
+      initialized: false,
+      enabled: false
+    };
+    BASE_ENDPOINT = "https://content-firebaseappcheck.googleapis.com/v1";
+    EXCHANGE_DEBUG_TOKEN_METHOD = "exchangeDebugToken";
+    TOKEN_REFRESH_TIME = {
+      /**
+       * This is the first retrial wait after an error. This is currently
+       * 30 seconds.
+       */
+      RETRIAL_MIN_WAIT: 30 * 1e3,
+      /**
+       * This is the maximum retrial wait, currently 16 minutes.
+       */
+      RETRIAL_MAX_WAIT: 16 * 60 * 1e3
+    };
+    ONE_DAY = 24 * 60 * 60 * 1e3;
+    Refresher = class {
+      constructor(operation, retryPolicy, getWaitDuration, lowerBound, upperBound) {
+        this.operation = operation;
+        this.retryPolicy = retryPolicy;
+        this.getWaitDuration = getWaitDuration;
+        this.lowerBound = lowerBound;
+        this.upperBound = upperBound;
+        this.pending = null;
+        this.nextErrorWaitInterval = lowerBound;
+        if (lowerBound > upperBound) {
+          throw new Error("Proactive refresh lower bound greater than upper bound!");
+        }
+      }
+      start() {
+        this.nextErrorWaitInterval = this.lowerBound;
+        this.process(true).catch(() => {
+        });
+      }
+      stop() {
+        if (this.pending) {
+          this.pending.reject("cancelled");
+          this.pending = null;
+        }
+      }
+      isRunning() {
+        return !!this.pending;
+      }
+      async process(hasSucceeded) {
+        this.stop();
+        try {
+          this.pending = new Deferred();
+          this.pending.promise.catch((_e) => {
+          });
+          await sleep(this.getNextRun(hasSucceeded));
+          this.pending.resolve();
+          await this.pending.promise;
+          this.pending = new Deferred();
+          this.pending.promise.catch((_e) => {
+          });
+          await this.operation();
+          this.pending.resolve();
+          await this.pending.promise;
+          this.process(true).catch(() => {
+          });
+        } catch (error) {
+          if (this.retryPolicy(error)) {
+            this.process(false).catch(() => {
+            });
+          } else {
+            this.stop();
+          }
+        }
+      }
+      getNextRun(hasSucceeded) {
+        if (hasSucceeded) {
+          this.nextErrorWaitInterval = this.lowerBound;
+          return this.getWaitDuration();
+        } else {
+          const currentErrorWaitInterval = this.nextErrorWaitInterval;
+          this.nextErrorWaitInterval *= 2;
+          if (this.nextErrorWaitInterval > this.upperBound) {
+            this.nextErrorWaitInterval = this.upperBound;
+          }
+          return currentErrorWaitInterval;
+        }
+      }
+    };
+    ERRORS2 = {
+      [
+        "already-initialized"
+        /* AppCheckError.ALREADY_INITIALIZED */
+      ]: "You have already called initializeAppCheck() for FirebaseApp {$appName} with different options. To avoid this error, call initializeAppCheck() with the same options as when it was originally called. This will return the already initialized instance.",
+      [
+        "use-before-activation"
+        /* AppCheckError.USE_BEFORE_ACTIVATION */
+      ]: "App Check is being used before initializeAppCheck() is called for FirebaseApp {$appName}. Call initializeAppCheck() before instantiating other Firebase services.",
+      [
+        "fetch-network-error"
+        /* AppCheckError.FETCH_NETWORK_ERROR */
+      ]: "Fetch failed to connect to a network. Check Internet connection. Original error: {$originalErrorMessage}.",
+      [
+        "fetch-parse-error"
+        /* AppCheckError.FETCH_PARSE_ERROR */
+      ]: "Fetch client could not parse response. Original error: {$originalErrorMessage}.",
+      [
+        "fetch-status-error"
+        /* AppCheckError.FETCH_STATUS_ERROR */
+      ]: "Fetch server returned an HTTP error status. HTTP status: {$httpStatus}.",
+      [
+        "storage-open"
+        /* AppCheckError.STORAGE_OPEN */
+      ]: "Error thrown when opening storage. Original error: {$originalErrorMessage}.",
+      [
+        "storage-get"
+        /* AppCheckError.STORAGE_GET */
+      ]: "Error thrown when reading from storage. Original error: {$originalErrorMessage}.",
+      [
+        "storage-set"
+        /* AppCheckError.STORAGE_WRITE */
+      ]: "Error thrown when writing to storage. Original error: {$originalErrorMessage}.",
+      [
+        "recaptcha-error"
+        /* AppCheckError.RECAPTCHA_ERROR */
+      ]: "ReCAPTCHA error.",
+      [
+        "initial-throttle"
+        /* AppCheckError.INITIAL_THROTTLE */
+      ]: `{$httpStatus} error. Attempts allowed again after {$time}`,
+      [
+        "throttled"
+        /* AppCheckError.THROTTLED */
+      ]: `Requests throttled due to previous {$httpStatus} error. Attempts allowed again after {$time}`
+    };
+    ERROR_FACTORY2 = new ErrorFactory("appCheck", "AppCheck", ERRORS2);
+    DB_NAME2 = "firebase-app-check-database";
+    DB_VERSION2 = 1;
+    STORE_NAME2 = "firebase-app-check-store";
+    dbPromise2 = null;
+    logger3 = new Logger("@firebase/app-check");
+    defaultTokenErrorData = { error: "UNKNOWN_ERROR" };
+    AppCheckService = class {
+      constructor(app, heartbeatServiceProvider) {
+        this.app = app;
+        this.heartbeatServiceProvider = heartbeatServiceProvider;
+      }
+      _delete() {
+        const { tokenObservers } = getStateReference(this.app);
+        for (const tokenObserver of tokenObservers) {
+          removeTokenListener(this.app, tokenObserver.next);
+        }
+        return Promise.resolve();
+      }
+    };
+    name4 = "@firebase/app-check";
+    version4 = "0.13.2";
+    APP_CHECK_NAME = "app-check";
+    APP_CHECK_NAME_INTERNAL = "app-check-internal";
+    registerAppCheck();
+  }
+});
+
+// node_modules/firebase/app-check/dist/esm/index.esm.js
+var init_index_esm9 = __esm({
+  "node_modules/firebase/app-check/dist/esm/index.esm.js"() {
     init_index_esm8();
   }
 });
@@ -36237,83 +36264,12 @@ var init_index_esm12 = __esm({
   }
 });
 
-// nudge-web-stub:local-secrets-stub
-var local_secrets_stub_exports = {};
-__export(local_secrets_stub_exports, {
-  APPCHECK_DEBUG_TOKEN: () => APPCHECK_DEBUG_TOKEN
-});
-var APPCHECK_DEBUG_TOKEN;
-var init_local_secrets_stub = __esm({
-  "nudge-web-stub:local-secrets-stub"() {
-    APPCHECK_DEBUG_TOKEN = void 0;
-  }
-});
-
 // src/ai/firebase.js
 function getFirebaseApp() {
   if (!appInstance) {
     appInstance = initializeApp(firebaseConfig);
   }
   return appInstance;
-}
-async function exchangeDebugToken(debugToken) {
-  const url = `https://firebaseappcheck.googleapis.com/v1/projects/${firebaseConfig.projectId}/apps/${firebaseConfig.appId}:exchangeDebugToken?key=${firebaseConfig.apiKey}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ debugToken })
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`App Check debug exchange failed (${res.status}): ${body}`);
-  }
-  const data = await res.json();
-  const ttlSeconds = parseFloat(String(data.ttl || "3600s").replace("s", "")) || 3600;
-  return {
-    token: data.token,
-    expireTimeMillis: Date.now() + ttlSeconds * 1e3
-  };
-}
-async function ensureAppCheck() {
-  if (appCheckPromise) return appCheckPromise;
-  appCheckPromise = (async () => {
-    const app = getFirebaseApp();
-    let debugToken = typeof process !== "undefined" ? process.env?.FIREBASE_APPCHECK_DEBUG_TOKEN : void 0;
-    if (!debugToken) {
-      try {
-        const localSecrets = await Promise.resolve().then(() => (init_local_secrets_stub(), local_secrets_stub_exports));
-        debugToken = localSecrets.APPCHECK_DEBUG_TOKEN;
-      } catch {
-      }
-    }
-    if (!debugToken) return;
-    initializeAppCheck(app, {
-      provider: new CustomProvider({
-        getToken: () => exchangeDebugToken(debugToken)
-      }),
-      isTokenAutoRefreshEnabled: true
-    });
-  })();
-  return appCheckPromise;
-}
-function getModels() {
-  const app = getFirebaseApp();
-  if (!aiInstance) {
-    aiInstance = getAI(app, { backend: new GoogleAIBackend() });
-  }
-  if (!hybridModelInstance) {
-    hybridModelInstance = getGenerativeModel(aiInstance, {
-      mode: InferenceMode.PREFER_ON_DEVICE,
-      inCloudParams: { model: CLOUD_MODEL_NAME }
-    });
-  }
-  if (!cloudModelInstance) {
-    cloudModelInstance = getGenerativeModel(aiInstance, {
-      mode: InferenceMode.ONLY_IN_CLOUD,
-      inCloudParams: { model: CLOUD_MODEL_NAME }
-    });
-  }
-  return { hybridModel: hybridModelInstance, cloudModel: cloudModelInstance };
 }
 function getFirebaseAuth() {
   if (!authInstance) {
@@ -36378,12 +36334,12 @@ async function loadUserCloudData(uid) {
   const snap = await getDoc(ref);
   return snap.exists() ? snap.data() : null;
 }
-var firebaseConfig, CLOUD_MODEL_NAME, appInstance, aiInstance, hybridModelInstance, cloudModelInstance, appCheckPromise, authInstance, dbInstance;
+var firebaseConfig, appInstance, authInstance, dbInstance;
 var init_firebase = __esm({
   "src/ai/firebase.js"() {
     init_index_esm5();
-    init_index_esm7();
     init_index_esm9();
+    init_index_esm7();
     init_index_esm10();
     init_index_esm12();
     firebaseConfig = {
@@ -36395,249 +36351,9 @@ var init_firebase = __esm({
       appId: "1:598658403082:web:f3d72c724ff29631dcc8f3",
       measurementId: "G-TJ814XS3HF"
     };
-    CLOUD_MODEL_NAME = "gemini-3.5-flash-lite";
     appInstance = null;
-    aiInstance = null;
-    hybridModelInstance = null;
-    cloudModelInstance = null;
-    appCheckPromise = null;
     authInstance = null;
     dbInstance = null;
-  }
-});
-
-// src/shared/themes.js
-function applyTheme(languageId, target = document?.documentElement) {
-  const theme = THEMES[languageId] || THEMES.ja;
-  if (!target) return theme;
-  for (const [key, value] of Object.entries(theme.vars)) {
-    target.style.setProperty(key, value);
-  }
-  return theme;
-}
-var svgPattern, THEMES, LANGUAGES, LANGUAGE_PHOTOS;
-var init_themes = __esm({
-  "src/shared/themes.js"() {
-    svgPattern = (svgInner) => `url("data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">${svgInner}</svg>`
-    )}")`;
-    THEMES = {
-      ja: {
-        id: "ja",
-        name: "Japanese",
-        nativeName: "\u65E5\u672C\u8A9E",
-        vars: {
-          "--accent": "#6B1A2B",
-          "--tint": "#EFD6D0",
-          "--secondary": "#541321",
-          "--pattern": "none"
-        }
-      },
-      de: {
-        id: "de",
-        name: "German",
-        nativeName: "Deutsch",
-        vars: {
-          "--accent": "#355e4b",
-          "--tint": "#eff5f2",
-          "--secondary": "#557d6a",
-          "--pattern": svgPattern(
-            `<path d="M0 24H48M24 0V48" stroke="#355e4b" stroke-opacity="0.06" stroke-width="1"/><rect x="16" y="16" width="16" height="16" stroke="#355e4b" stroke-opacity="0.06" stroke-width="1"/>`
-          )
-        }
-      },
-      es: {
-        id: "es",
-        name: "Spanish",
-        nativeName: "Espa\xF1ol",
-        vars: {
-          "--accent": "#9e3b33",
-          "--tint": "#faf1f0",
-          "--secondary": "#b85c54",
-          "--pattern": svgPattern(
-            `<path d="M24 6L42 24L24 42L6 24Z" stroke="#9e3b33" stroke-opacity="0.07" stroke-width="1"/>`
-          )
-        }
-      },
-      sa: {
-        id: "sa",
-        name: "Sanskrit",
-        nativeName: "\u0938\u0902\u0938\u094D\u0915\u0943\u0924\u092E\u094D",
-        vars: {
-          "--accent": "#7c6230",
-          "--tint": "#f7f4ec",
-          "--secondary": "#997d49",
-          "--pattern": svgPattern(
-            `<circle cx="24" cy="24" r="14" stroke="#7c6230" stroke-opacity="0.07" stroke-width="1"/><path d="M24 6V42M6 24H42" stroke="#7c6230" stroke-opacity="0.05" stroke-width="1"/>`
-          )
-        }
-      },
-      ar: {
-        id: "ar",
-        name: "Arabic",
-        nativeName: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629",
-        vars: {
-          "--accent": "#1f6361",
-          "--tint": "#edf5f4",
-          "--secondary": "#3e807e",
-          "--pattern": svgPattern(
-            `<rect x="12" y="12" width="24" height="24" stroke="#1f6361" stroke-opacity="0.06" stroke-width="1"/><rect x="12" y="12" width="24" height="24" transform="rotate(45 24 24)" stroke="#1f6361" stroke-opacity="0.06" stroke-width="1"/>`
-          )
-        }
-      },
-      fr: {
-        id: "fr",
-        name: "French",
-        nativeName: "Fran\xE7ais",
-        vars: {
-          "--accent": "#2b4570",
-          "--tint": "#eff2f8",
-          "--secondary": "#4c6591",
-          "--pattern": svgPattern(
-            `<path d="M0 16H48M0 32H48" stroke="#2b4570" stroke-opacity="0.05" stroke-width="1"/><circle cx="24" cy="24" r="6" stroke="#2b4570" stroke-opacity="0.07" stroke-width="1"/>`
-          )
-        }
-      },
-      ko: {
-        id: "ko",
-        name: "Korean",
-        nativeName: "\uD55C\uAD6D\uC5B4",
-        vars: {
-          "--accent": "#3b6e6c",
-          "--tint": "#eff6f5",
-          "--secondary": "#5c8c8a",
-          "--pattern": svgPattern(
-            `<circle cx="24" cy="24" r="12" stroke="#3b6e6c" stroke-opacity="0.07" stroke-width="1"/><path d="M12 24A12 12 0 0 1 36 24" stroke="#3b6e6c" stroke-opacity="0.06" stroke-width="1"/>`
-          )
-        }
-      },
-      zh: {
-        id: "zh",
-        name: "Mandarin Chinese",
-        nativeName: "\u4E2D\u6587",
-        vars: {
-          "--accent": "#8c302c",
-          "--tint": "#f9f0ef",
-          "--secondary": "#a8524e",
-          "--pattern": svgPattern(
-            `<rect x="10" y="10" width="28" height="28" rx="3" stroke="#8c302c" stroke-opacity="0.06" stroke-width="1"/><path d="M18 18H30V30H18Z" stroke="#8c302c" stroke-opacity="0.05" stroke-width="1"/>`
-          )
-        }
-      },
-      it: {
-        id: "it",
-        name: "Italian",
-        nativeName: "Italiano",
-        vars: {
-          "--accent": "#4d6639",
-          "--tint": "#f2f6ee",
-          "--secondary": "#6c8557",
-          "--pattern": svgPattern(
-            `<path d="M12 36C12 22 36 22 36 36" stroke="#4d6639" stroke-opacity="0.07" stroke-width="1"/><path d="M12 12H36" stroke="#4d6639" stroke-opacity="0.05" stroke-width="1"/>`
-          )
-        }
-      },
-      pt: {
-        id: "pt",
-        name: "Portuguese",
-        nativeName: "Portugu\xEAs",
-        vars: {
-          "--accent": "#275d8c",
-          "--tint": "#eef4f9",
-          "--secondary": "#4a7ca8",
-          "--pattern": svgPattern(
-            `<path d="M0 24Q12 16 24 24T48 24" stroke="#275d8c" stroke-opacity="0.07" stroke-width="1"/>`
-          )
-        }
-      },
-      hi: {
-        id: "hi",
-        name: "Hindi",
-        nativeName: "\u0939\u093F\u0928\u094D\u0926\u0940",
-        vars: {
-          "--accent": "#1d6a73",
-          "--tint": "#edf6f7",
-          "--secondary": "#3e8991",
-          "--pattern": svgPattern(
-            `<polygon points="24,8 38,34 10,34" stroke="#1d6a73" stroke-opacity="0.06" stroke-width="1"/>`
-          )
-        }
-      },
-      ru: {
-        id: "ru",
-        name: "Russian",
-        nativeName: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
-        vars: {
-          "--accent": "#3e5469",
-          "--tint": "#f0f3f6",
-          "--secondary": "#5d7387",
-          "--pattern": svgPattern(
-            `<path d="M0 48L48 0M-12 12L12 -12M36 60L60 36" stroke="#3e5469" stroke-opacity="0.05" stroke-width="1"/>`
-          )
-        }
-      },
-      tr: {
-        id: "tr",
-        name: "Turkish",
-        nativeName: "T\xFCrk\xE7e",
-        vars: {
-          "--accent": "#206a78",
-          "--tint": "#edf5f7",
-          "--secondary": "#438794",
-          "--pattern": svgPattern(
-            `<circle cx="24" cy="24" r="10" stroke="#206a78" stroke-opacity="0.07" stroke-width="1"/><circle cx="28" cy="24" r="8" stroke="#206a78" stroke-opacity="0.05" stroke-width="1"/>`
-          )
-        }
-      },
-      nl: {
-        id: "nl",
-        name: "Dutch",
-        nativeName: "Nederlands",
-        vars: {
-          "--accent": "#294d80",
-          "--tint": "#eef3f9",
-          "--secondary": "#4c6fa0",
-          "--pattern": svgPattern(
-            `<rect x="14" y="14" width="20" height="20" stroke="#294d80" stroke-opacity="0.06" stroke-width="1"/><circle cx="24" cy="24" r="3" stroke="#294d80" stroke-opacity="0.07" stroke-width="1"/>`
-          )
-        }
-      },
-      el: {
-        id: "el",
-        name: "Greek",
-        nativeName: "\u0395\u03BB\u03BB\u03B7\u03BD\u03B9\u03BA\u03AC",
-        vars: {
-          "--accent": "#1e5b88",
-          "--tint": "#eef5fb",
-          "--secondary": "#4a7fa8",
-          "--pattern": svgPattern(
-            `<circle cx="24" cy="24" r="10" stroke="#1e5b88" stroke-opacity="0.06" stroke-width="1"/><path d="M14 24h20" stroke="#1e5b88" stroke-opacity="0.06" stroke-width="1"/>`
-          )
-        }
-      }
-    };
-    LANGUAGES = Object.values(THEMES).map(({ id, name: name6, nativeName }) => ({
-      id,
-      name: name6,
-      nativeName
-    }));
-    LANGUAGE_PHOTOS = {
-      ja: "places/japan.jpg",
-      de: "places/germany.jpg",
-      es: "places/spain.jpg",
-      sa: "places/india.jpg",
-      ar: "places/arabic.jpg",
-      fr: "places/france.jpg",
-      ko: "places/korea.jpg",
-      zh: "places/china.jpg",
-      it: "places/italy.jpg",
-      pt: "places/portugal.jpg",
-      hi: "places/india.jpg",
-      ru: "places/russia.jpg",
-      tr: "places/turkey.jpg",
-      nl: "places/dutch.jpg",
-      el: "places/greece.jpg"
-    };
   }
 });
 
@@ -38859,10 +38575,59 @@ function initSandbox() {
   const analyzeBtn = document.getElementById("sandbox-analyze-btn");
   const statusEl = document.getElementById("sandbox-status");
   const articleEl = document.getElementById("sandbox-article");
-  const cardEl = document.getElementById("sandbox-hover-card");
-  if (!inputEl || !analyzeBtn || !articleEl || !cardEl) return;
+  const shadowMount = document.getElementById("sandbox-shadow-mount");
+  if (!inputEl || !analyzeBtn || !articleEl || !shadowMount) return;
+  const shadowRoot = shadowMount.shadowRoot || shadowMount.attachShadow({ mode: "open" });
+  shadowRoot.innerHTML = `
+    <style>
+      :host { display: block; margin-top: 14px; font-family: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif; }
+      .card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 18px;
+        padding: 20px;
+        border: 1px solid rgba(116, 31, 56, 0.18);
+        box-shadow: 0 12px 32px rgba(45, 31, 34, 0.12);
+        background-color: #fffaf6;
+        background-size: cover;
+        background-position: center;
+        color: #2d1f22;
+      }
+      .card[hidden] { display: none; }
+      .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .phrase { font-weight: 700; font-size: 13.5px; color: #5b4349; }
+      .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #f9ece9; color: #741f38; border: 1px solid rgba(116, 31, 56, 0.16); }
+      .tr { font-size: 24px; font-weight: 700; color: #741f38; margin-bottom: 6px; }
+      .meta { margin: 0 0 6px; font-size: 13.5px; line-height: 1.45; }
+      .meta strong { color: #741f38; margin-right: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
+      .example { margin: 8px 0 10px; font-size: 13px; background: rgba(255, 255, 255, 0.8); padding: 9px 11px; border-radius: 10px; }
+      .explain { margin: 0 0 10px; font-size: 13px; background: rgba(255, 255, 255, 0.92); padding: 9px 11px; border-radius: 10px; }
+      .explain[hidden] { display: none; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      button { border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid rgba(116, 31, 56, 0.25); background: #fff; color: #741f38; }
+      button.primary { background: #741f38; color: #fff; border-color: #741f38; }
+      button.saved { background: #4c6e52; color: #fff; border-color: #4c6e52; }
+      button:disabled { opacity: 0.55; cursor: not-allowed; }
+    </style>
+    <div id="card" class="card" hidden>
+      <div class="head">
+        <span id="phrase" class="phrase"></span>
+        <span id="source" class="badge">Cloud</span>
+      </div>
+      <div id="tr" class="tr"></div>
+      <p class="meta"><strong>Why</strong><span id="why"></span></p>
+      <p class="meta"><strong>Rule</strong><span id="rule"></span></p>
+      <div id="example" class="example"></div>
+      <div id="explain" class="explain" hidden></div>
+      <div class="actions">
+        <button id="speak" type="button">Speak</button>
+        <button id="save" type="button">Save</button>
+        <button id="explain-btn" type="button" class="primary">Explain more</button>
+      </div>
+    </div>
+  `;
+  const cardEl = shadowRoot.getElementById("card");
   let savedIds = /* @__PURE__ */ new Set();
-  let currentLang = "ja";
   const refreshSavedSet = async () => {
     const saved = await getSavedCards();
     savedIds = new Set(saved.map((c) => c.id));
@@ -38870,37 +38635,29 @@ function initSandbox() {
   const renderCard = async (card) => {
     await refreshSavedSet();
     const settings = await getSettings();
-    currentLang = settings.language || "ja";
+    const currentLang = settings.language || "ja";
     const theme = THEMES[currentLang] || THEMES.ja;
     const slug = getThemeSlug2(currentLang);
     const id = makeCardId(card, currentLang);
     cardEl.hidden = false;
     cardEl.style.backgroundImage = `linear-gradient(155deg, rgba(255, 250, 246, 0.90) 0%, rgba(255, 250, 246, 0.82) 55%, rgba(255, 250, 246, 0.90) 100%), url("./assets/heritage/${slug}.jpg")`;
-    cardEl.style.backgroundSize = "cover";
-    cardEl.style.backgroundPosition = "center";
-    const phraseEl = document.getElementById("sandbox-card-phrase");
-    const badgeEl = document.getElementById("sandbox-card-source");
-    const trEl = document.getElementById("sandbox-card-translation");
-    const whyEl = document.getElementById("sandbox-card-why");
-    const ruleEl = document.getElementById("sandbox-card-rule");
-    const exEl = document.getElementById("sandbox-card-example");
-    const explainBox = document.getElementById("sandbox-card-explain-box");
-    const speakBtn = document.getElementById("sandbox-card-speak");
-    const saveBtn = document.getElementById("sandbox-card-save");
-    const explainBtn = document.getElementById("sandbox-card-explain");
-    phraseEl.textContent = `${card.phrase} \xB7 ${theme.name}`;
-    badgeEl.textContent = card.source === "On-device" ? "On-device" : "Cloud";
+    shadowRoot.getElementById("phrase").textContent = `${card.phrase} \xB7 ${theme.name}`;
+    shadowRoot.getElementById("source").textContent = card.source === "On-device" ? "On-device" : "Cloud";
+    const trEl = shadowRoot.getElementById("tr");
     trEl.textContent = card.translation;
     trEl.lang = currentLang;
     trEl.dir = currentLang === "ar" ? "rtl" : "auto";
-    whyEl.textContent = card.why || "";
-    ruleEl.textContent = card.rule || "";
-    exEl.textContent = card.exampleTranslation ? `${card.example} \u2014 ${card.exampleTranslation}` : card.example || "";
+    shadowRoot.getElementById("why").textContent = card.why || "";
+    shadowRoot.getElementById("rule").textContent = card.rule || "";
+    shadowRoot.getElementById("example").textContent = card.exampleTranslation ? `${card.example} \u2014 ${card.exampleTranslation}` : card.example || "";
+    const explainBox = shadowRoot.getElementById("explain");
     explainBox.hidden = true;
     explainBox.textContent = "";
+    const speakBtn = shadowRoot.getElementById("speak");
     speakBtn.disabled = !canSpeakLanguage(currentLang);
     speakBtn.title = speakBtn.disabled ? `No browser voice installed for ${theme.name}` : "";
     speakBtn.onclick = () => speakText(card.translation, currentLang);
+    const saveBtn = shadowRoot.getElementById("save");
     const updateSave = (isSaved) => {
       saveBtn.textContent = isSaved ? "Saved \u2713" : "Save";
       saveBtn.classList.toggle("saved", isSaved);
@@ -38925,6 +38682,7 @@ function initSandbox() {
         updateSave(true);
       }
     };
+    const explainBtn = shadowRoot.getElementById("explain-btn");
     explainBtn.disabled = false;
     explainBtn.textContent = "Explain more";
     explainBtn.onclick = async () => {
@@ -38938,10 +38696,10 @@ function initSandbox() {
       if (res?.ok && res.text) {
         explainBox.textContent = res.text;
         explainBox.hidden = false;
-        badgeEl.textContent = res.source === "On-device" ? "On-device" : "Cloud";
+        shadowRoot.getElementById("source").textContent = res.source === "On-device" ? "On-device" : "Cloud";
         explainBtn.textContent = "Explained";
       } else {
-        explainBox.textContent = res?.error || "Could not load explanation (requires live Gemini / App Check).";
+        explainBox.textContent = res?.error || "Could not load explanation.";
         explainBox.hidden = false;
         explainBtn.disabled = false;
         explainBtn.textContent = "Explain more";
@@ -38950,13 +38708,10 @@ function initSandbox() {
   };
   const renderHighlightedArticle = (text, cards) => {
     articleEl.innerHTML = "";
-    let remaining = text;
     const matches = [];
     for (const card of cards) {
-      const idx = remaining.toLowerCase().indexOf((card.phrase || "").toLowerCase());
-      if (idx !== -1) {
-        matches.push({ idx, len: card.phrase.length, card });
-      }
+      const idx = text.toLowerCase().indexOf((card.phrase || "").toLowerCase());
+      if (idx !== -1) matches.push({ idx, len: card.phrase.length, card });
     }
     matches.sort((a, b2) => a.idx - b2.idx);
     let cursor = 0;
@@ -38986,14 +38741,14 @@ function initSandbox() {
       const sample = SAMPLE_ARTICLES[sampleSelect.value];
       if (sample) inputEl.value = sample.text;
     });
-    inputEl.value = SAMPLE_ARTICLES.tea.text;
+    inputEl.value = SAMPLE_ARTICLES.science.text;
   }
   analyzeBtn.addEventListener("click", async () => {
     const text = inputEl.value.trim();
     if (!text) return;
     analyzeBtn.disabled = true;
     analyzeBtn.textContent = "Highlighting\u2026";
-    statusEl.textContent = "Running hybrid AI (Chrome Gemini Nano / Cloud Gemini)\u2026";
+    statusEl.textContent = "Running direct browser AI (Chrome Gemini Nano / Gemini 2.5 Flash)\u2026";
     try {
       const settings = await getSettings();
       const res = await chrome.runtime.sendMessage({
@@ -39002,7 +38757,7 @@ function initSandbox() {
         settings
       });
       if (res?.ok && Array.isArray(res.cards) && res.cards.length > 0) {
-        statusEl.textContent = `Highlighted ${res.cards.length} ${THEMES[settings.language]?.name || ""} phrases (${res.cards[0].source || "AI"}). Hover any highlight below.`;
+        statusEl.textContent = `Highlighted ${res.cards.length} ${THEMES[settings.language]?.name || ""} phrases (${res.cards[0].source || "AI"}). Hover or click any highlight below.`;
         renderHighlightedArticle(text, res.cards);
       } else {
         statusEl.textContent = res?.error || "No highlights returned.";
@@ -39021,17 +38776,17 @@ var init_sandbox = __esm({
     init_speech();
     init_storage();
     SAMPLE_ARTICLES = {
-      tea: {
-        title: "Morning Tea Rituals",
-        text: "Every morning before the city wakes up, she boils fresh water and listens to the quiet kitchen. Taking five minutes to breathe deeply turns an ordinary routine into a calm habit that shapes the entire afternoon."
+      science: {
+        title: "Science \u2014 How Curiosity Drives Discovery",
+        text: "Breakthroughs rarely happen overnight; instead, researchers test small hypotheses, notice unexpected patterns, and refine their methods until a complex idea becomes crystal clear."
       },
-      florence: {
-        title: "Walking Through Florence",
+      travel: {
+        title: "Travel \u2014 Walking Through Florence",
         text: "Across the stone bridge, street musicians tune their violins as warm sunlight hits the terracotta roofs. Travelers pause beside small bookshops to admire handwritten notebooks and old maps."
       },
-      science: {
-        title: "How Curiosity Drives Discovery",
-        text: "Breakthroughs rarely happen overnight; instead, researchers test small hypotheses, notice unexpected patterns, and refine their methods until a complex idea becomes crystal clear."
+      tech: {
+        title: "Tech \u2014 Calm Interfaces in a Noisy World",
+        text: "Thoughtful software respects your attention by surfacing helpful context only when you ask for it, turning everyday reading into an effortless habit."
       }
     };
     THEME_SLUGS2 = {
@@ -39071,18 +38826,17 @@ var init_sandbox = __esm({
   }
 });
 
-// src/ai/index.js
-var ai_exports = {};
-__export(ai_exports, {
+// src/web/ai-client.js
+var ai_client_exports = {};
+__export(ai_client_exports, {
   evaluateTestAnswer: () => evaluateTestAnswer,
   explainCard: () => explainCard,
   generateTestPrompt: () => generateTestPrompt,
   getCards: () => getCards,
-  parseAndValidateCards: () => parseAndValidateCards,
-  stripMarkdownFences: () => stripMarkdownFences,
   translateSelection: () => translateSelection
 });
-init_firebase();
+init_index_esm5();
+init_index_esm7();
 init_themes();
 
 // src/shared/languageDetect.js
@@ -39153,6 +38907,8 @@ function isEnglishText(text) {
 }
 
 // src/ai/index.js
+init_firebase();
+init_themes();
 var PROPER_BLOCKLIST = /* @__PURE__ */ new Set([
   "wikipedia",
   "wiki",
@@ -39174,36 +38930,6 @@ var PROPER_BLOCKLIST = /* @__PURE__ */ new Set([
   "uber",
   "airbnb"
 ]);
-function getLevelGuidance(level = "Beginner") {
-  if (level === "Advanced") {
-    return `Level is ADVANCED (C1-C2):
-- NEVER pick basic single everyday words (like "book", "good", "time", "start").
-- Prioritize multi-word expressions, idioms, phrasal verbs, or sophisticated 2-4 word phrases from Input.
-- Write nuanced grammar/register notes in English and natural, complex example sentences in the target language.`;
-  }
-  if (level === "Intermediate") {
-    return `Level is INTERMEDIATE (B1-B2):
-- Avoid overly basic A1 single words.
-- At least half of your picks MUST be 2-3 word phrases, collocations, or tougher intermediate vocabulary from Input.
-- Give practical grammar/usage tips in English and natural intermediate example sentences in the target language.`;
-  }
-  return `Level is BEGINNER (A1-A2):
-- Pick common, single everyday English words (1 word) that a beginner uses daily.
-- Keep grammar notes simple in English and use short present-tense example sentences in the target language.`;
-}
-function buildSystemPrompt(count, focus = "All", level = "Beginner") {
-  const focusNote = focus && focus !== "All" ? ` Prioritize ${focus.toLowerCase()} items.` : "";
-  return `Pick ${count} distinct English items from Input and teach them in Target language.${focusNote}
-${getLevelGuidance(level)}
-Strict language rules (ALL levels):
-- Target language ONLY: "translation" and "example".
-- English ONLY: "why", "rule", and "exampleTranslation".
-- NEVER write "why" or "rule" in the target language\u2014even at Advanced level. Advanced level means selecting more sophisticated vocabulary, idioms, and nuanced grammar, while still explaining them clearly in English.
-NEVER pick proper nouns, brand names, or site names (e.g. Wikipedia, Wiki, YouTube, Google, Amazon).
-For "rule", give a practical grammar/usage tip in English (e.g. reading + particle/verb form for Japanese, article + plural for German). NEVER invent gender for languages without grammatical gender.
-Keep each field concise (max 12 words), NEVER leave any field empty, and copy "phrase" verbatim from Input. JSON array ONLY:
-[{"phrase":"<exact english word or phrase from Input>","translation":"<target language only>","why":"<1-line context in English>","rule":"<practical grammar/usage tip in English>","example":"<short sentence in target language only>","exampleTranslation":"<english translation>"}]`;
-}
 function stripMarkdownFences(rawText) {
   let trimmed = (rawText || "").trim();
   const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)(?:\s*```)?$/i);
@@ -39262,434 +38988,198 @@ function parseAndValidateCards(rawText, originalText, sourceLabel) {
   }
   return valid;
 }
+
+// src/web/ai-client.js
+var firebaseConfig2 = {
+  apiKey: "AIzaSyBH9hrN391_gdMfNYea3Z8KvEQNaXiMng4",
+  authDomain: "nudge-f80fa.firebaseapp.com",
+  projectId: "nudge-f80fa",
+  storageBucket: "nudge-f80fa.firebasestorage.app",
+  messagingSenderId: "598658403082",
+  appId: "1:598658403082:web:f3d72c724ff29631dcc8f3",
+  measurementId: "G-TJ814XS3HF"
+};
+var WEB_TIMEOUT_MS = 15e3;
+var WEB_CLOUD_MODEL = "gemini-2.5-flash";
+function getWebApp() {
+  const existing = getApps();
+  return existing.length ? existing[0] : initializeApp(firebaseConfig2);
+}
+var webModel = null;
+function getWebCloudModel() {
+  if (!webModel) {
+    const ai = getAI(getWebApp(), { backend: new GoogleAIBackend() });
+    webModel = getGenerativeModel(ai, { model: WEB_CLOUD_MODEL });
+  }
+  return webModel;
+}
 function resolveLanguageName(settings = {}) {
-  const id = settings?.language || settings?.targetLanguage || "de";
+  const id = settings?.language || "ja";
   return THEMES[id]?.name || id;
 }
-function resolveRequestedCount(settings = {}) {
-  const raw = Number(settings?.batchCount) || Number(settings?.highlightsPerPage) || 5;
-  return Math.min(20, Math.max(1, raw));
+async function tryOnDevicePrompt(promptText, signal) {
+  const api = globalThis.LanguageModel || globalThis.ai?.languageModel;
+  if (!api || typeof api.availability !== "function" || typeof api.create !== "function") {
+    return null;
+  }
+  try {
+    const avail = await api.availability();
+    if (avail !== "available" && avail !== "readily") return null;
+    const session = await api.create({ signal });
+    try {
+      const text = await session.prompt(promptText, { signal });
+      return { text: String(text || "").trim(), source: "On-device" };
+    } finally {
+      session.destroy?.();
+    }
+  } catch {
+    return null;
+  }
 }
-function buildCardsPrompt(text, settings = {}) {
-  const targetLanguage = resolveLanguageName(settings);
-  const level = settings?.level || "Beginner";
-  const focus = settings?.focus || "All";
-  const count = resolveRequestedCount(settings);
-  return `${buildSystemPrompt(count, focus, level)}
-
-Target language: ${targetLanguage} (${level})
-Input: ${JSON.stringify(text)}
-Output:`;
+async function withAbortTimeout(fn2) {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new Error(`Request timed out after ${WEB_TIMEOUT_MS / 1e3}s.`)),
+    WEB_TIMEOUT_MS
+  );
+  try {
+    return await Promise.race([
+      fn2(controller.signal),
+      new Promise((_2, reject) => {
+        controller.signal.addEventListener("abort", () => {
+          reject(controller.signal.reason || new Error("Request timed out after 15s."));
+        });
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function formatErr(err) {
+  const msg = err?.message || String(err || "Unknown AI error");
+  if (/appcheck|app-check|401|403/i.test(msg)) {
+    return `Firebase AI auth/App Check error: ${msg}`;
+  }
+  return msg;
+}
+async function generateDirect(promptText, { json = false, maxOutputTokens = 700 } = {}) {
+  try {
+    return await withAbortTimeout(async (signal) => {
+      const onDevice = await tryOnDevicePrompt(promptText, signal);
+      if (onDevice?.text) return onDevice;
+      const model = getWebCloudModel();
+      const generationConfig = { maxOutputTokens };
+      if (json) generationConfig.responseMimeType = "application/json";
+      const res = await model.generateContent(
+        { contents: [{ role: "user", parts: [{ text: promptText }] }], generationConfig },
+        { signal }
+      );
+      return { text: res.response.text().trim(), source: "Cloud" };
+    });
+  } catch (err) {
+    throw new Error(formatErr(err));
+  }
+}
+function parseJsonObj(raw) {
+  let cleaned = stripMarkdownFences(raw);
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (match) cleaned = match[0];
+  return JSON.parse(cleaned);
 }
 async function getCards(text, settings = {}) {
-  if (!text || !text.trim()) {
-    return [];
-  }
-  const withTimeout = (promise, ms) => Promise.race([
-    promise,
-    new Promise((_2, reject) => setTimeout(() => reject(new Error(`AI request timed out after ${ms}ms`)), ms))
-  ]);
-  await withTimeout(ensureAppCheck(), 2500);
-  const { hybridModel, cloudModel } = getModels();
-  const prompt = buildCardsPrompt(text, settings);
-  const count = resolveRequestedCount(settings);
-  const maxOutputTokens = Math.min(480, Math.max(260, count * 75));
-  const t0 = Date.now();
-  const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
-  if (isOnline) {
-    try {
-      const cloudRes = await withTimeout(
-        cloudModel.generateContent({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            maxOutputTokens,
-            responseMimeType: "application/json"
-          }
-        }),
-        5500
-      );
-      const cards = parseAndValidateCards(cloudRes.response.text(), text, "Cloud");
-      console.log("[Nudge AI] Cloud succeeded", { ms: Date.now() - t0, count: cards.length });
-      return cards;
-    } catch (cloudErr) {
-      console.log("[Nudge AI] Cloud fallback to Hybrid", { ms: Date.now() - t0, reason: cloudErr?.message });
-    }
-  }
-  const res = await withTimeout(
-    hybridModel.generateContent({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        maxOutputTokens,
-        temperature: 0.2,
-        responseMimeType: "application/json"
-      }
-    }),
-    3500
-  );
-  const source = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
-  return parseAndValidateCards(res.response.text(), text, source);
+  if (!text || !text.trim()) return [];
+  const targetLanguage = resolveLanguageName(settings);
+  const level = settings?.level || "Beginner";
+  const count = Math.min(8, Math.max(3, Number(settings?.highlightsPerPage) || 5));
+  const prompt = `Pick ${count} distinct English words or phrases from Input and teach them in ${targetLanguage} for a ${level} learner.
+Strict language rules (ALL levels):
+- ${targetLanguage} ONLY: "translation" and "example".
+- English ONLY: "why", "rule", and "exampleTranslation".
+- NEVER write "why" or "rule" in ${targetLanguage}\u2014even at Advanced level.
+Copy "phrase" verbatim from Input. JSON array ONLY:
+[{"phrase":"<exact english phrase from Input>","translation":"<${targetLanguage} only>","why":"<1-line context in English>","rule":"<practical grammar tip in English>","example":"<short sentence in ${targetLanguage} only>","exampleTranslation":"<english translation>"}]
+
+Input: ${text.slice(0, 1400)}`;
+  const { text: raw, source } = await generateDirect(prompt, { json: true, maxOutputTokens: 650 });
+  return parseAndValidateCards(raw, text, source);
 }
 async function explainCard(card, settings = {}) {
-  await ensureAppCheck();
-  const { hybridModel, cloudModel } = getModels();
-  const phrase = card?.phrase || "";
-  const translation = card?.translation || "";
-  const level = settings?.level || "Beginner";
   const targetLanguage = resolveLanguageName(settings);
-  const prompt = `Explain the ${targetLanguage} translation "${translation}" for "${phrase}" for a ${level} learner in 3 clear English sentences (nuance, usage, 1 practical tip). Write strictly in English ONLY (never in ${targetLanguage}, even at Advanced level). No markdown.`;
-  try {
-    const res = await cloudModel.generateContent({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        maxOutputTokens: 180
-      }
-    });
-    return {
-      text: res.response.text().trim(),
-      source: "Cloud"
-    };
-  } catch (cloudErr) {
-    console.log("[Nudge AI] Explain Cloud fallback to Hybrid", cloudErr?.message);
-    const res = await hybridModel.generateContent({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 180, temperature: 0.2 }
-    });
-    const source = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
-    return {
-      text: res.response.text().trim(),
-      source
-    };
-  }
+  const prompt = `Explain the ${targetLanguage} translation "${card?.translation || ""}" for "${card?.phrase || ""}" for a ${settings?.level || "Beginner"} learner in 3 clear English sentences (nuance, usage, 1 practical tip). Write strictly in English ONLY. No markdown.`;
+  return generateDirect(prompt, { maxOutputTokens: 220 });
 }
 async function translateSelection(phrase, context = "", settings = {}) {
   const cleanPhrase = (phrase || "").trim().slice(0, 120);
   if (!cleanPhrase) throw new Error("No text selected.");
   const targetLanguage = resolveLanguageName(settings);
   const level = settings?.level || "Beginner";
-  const prompt = `Translate the selected English text into ${targetLanguage} for a ${level} learner.
-Selected: ${JSON.stringify(cleanPhrase)}
-Page context: ${JSON.stringify((context || "").slice(0, 240))}
-Strict language rules: write "translation" and "example" in ${targetLanguage} ONLY; write "why", "rule", and "exampleTranslation" strictly in English ONLY (never in ${targetLanguage}, even at Advanced level).
-Return a single JSON object ONLY:
-{"phrase":${JSON.stringify(cleanPhrase)},"translation":"<${targetLanguage} only>","why":"<1-line meaning in English>","rule":"<practical grammar/usage tip in English, never invent gender>","example":"<short sentence in ${targetLanguage} only>","exampleTranslation":"<english translation>"}`;
-  const parseObj = (raw, sourceLabel) => {
-    let cleaned = (raw || "").trim();
-    const fenced = cleaned.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-    if (fenced) cleaned = fenced[1].trim();
-    const objMatch = cleaned.match(/\{[\s\S]*\}/);
-    const parsed = JSON.parse(objMatch ? objMatch[0] : cleaned);
-    if (!parsed?.translation || !parsed?.example) {
-      throw new Error("Incomplete translation card.");
-    }
-    return {
-      phrase: cleanPhrase,
-      translation: String(parsed.translation).trim(),
-      why: String(parsed.why || "Selected phrase translation.").trim(),
-      rule: String(parsed.rule || "Review usage in the example below.").trim(),
-      example: String(parsed.example).trim(),
-      exampleTranslation: String(parsed.exampleTranslation || "").trim(),
-      source: sourceLabel
-    };
-  };
-  const withTimeout = (promise, ms) => Promise.race([
-    promise,
-    new Promise((_2, reject) => setTimeout(() => reject(new Error("AI request timed out.")), ms))
-  ]);
-  try {
-    await withTimeout(ensureAppCheck(), 2500);
-    const { hybridModel } = getModels();
-    const res = await withTimeout(
-      hybridModel.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          maxOutputTokens: 200,
-          temperature: 0.2,
-          responseMimeType: "application/json"
-        }
-      }),
-      4e3
-    );
-    const source = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
-    return parseObj(res.response.text(), source);
-  } catch {
-    await withTimeout(ensureAppCheck(), 2e3);
-    const { cloudModel } = getModels();
-    const cloudRes = await withTimeout(
-      cloudModel.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          maxOutputTokens: 200,
-          responseMimeType: "application/json"
-        }
-      }),
-      4500
-    );
-    return parseObj(cloudRes.response.text(), "Cloud");
-  }
-}
-function safeParseJsonObject(raw) {
-  let cleaned = (raw || "").trim();
-  const fenced = cleaned.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  if (fenced) cleaned = fenced[1].trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start !== -1 && end > start) {
-    cleaned = cleaned.slice(start, end + 1);
-  }
-  cleaned = cleaned.replace(/,\s*([}\]])/g, "$1");
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    const normalized = cleaned.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\r?\n/g, " ");
-    return JSON.parse(normalized);
-  }
-}
-var FALLBACK_PROMPTS = {
-  translate: [
-    { prompt: "The cat is sitting on the warm mat.", hint: "Use present tense and a location preposition." },
-    { prompt: "I would like a cup of coffee, please.", hint: "Use a polite request form." },
-    { prompt: "We are meeting our friends at the station tomorrow.", hint: "Place time before place where natural." },
-    { prompt: "She reads a book every evening before sleep.", hint: "Check verb agreement for third person singular." }
-  ],
-  reply: {
-    de: [
-      { prompt: "Was m\xF6chtest du heute Abend essen?", promptTranslation: "What would you like to eat tonight?", hint: "Use 'Ich m\xF6chte ... essen.'" },
-      { prompt: "Wie kommst du normalerweise zur Arbeit?", promptTranslation: "How do you usually get to work?", hint: "Use 'mit dem Bus / Zug' or 'zu Fu\xDF'." }
-    ],
-    ja: [
-      { prompt: "\u4ECA\u65E5\u306E\u591C\u3054\u98EF\u306F\u4F55\u3092\u98DF\u3079\u305F\u3044\u3067\u3059\u304B\u3002", promptTranslation: "What do you want to eat for dinner tonight?", hint: "Try '\u301C\u3092\u98DF\u3079\u305F\u3044\u3067\u3059\u3002'" }
-    ],
-    fr: [
-      { prompt: "Qu'est-ce que tu aimes faire le week-end ?", promptTranslation: "What do you like to do on the weekend?", hint: "Try 'J'aime ...'" }
-    ]
-  }
-};
-function pickFallbackPrompt(langId, mode, previousPrompts = []) {
-  const pool = mode === "reply" ? FALLBACK_PROMPTS.reply[langId] || FALLBACK_PROMPTS.translate : FALLBACK_PROMPTS.translate;
-  const unused = pool.filter((p2) => !previousPrompts.includes(p2.prompt));
-  const list = unused.length ? unused : pool;
-  const pick = list[Math.floor(Math.random() * list.length)];
+  const prompt = `Translate "${cleanPhrase}" into ${targetLanguage} for a ${level} learner (context: ${JSON.stringify(
+    context.slice(0, 200)
+  )}). Write "translation" and "example" in ${targetLanguage} ONLY; write "why", "rule", and "exampleTranslation" in English ONLY. Return JSON object ONLY:
+{"phrase":${JSON.stringify(cleanPhrase)},"translation":"<${targetLanguage}>","why":"<English>","rule":"<English>","example":"<${targetLanguage}>","exampleTranslation":"<English>"}`;
+  const { text: raw, source } = await generateDirect(prompt, { json: true, maxOutputTokens: 320 });
+  const parsed = parseJsonObj(raw);
   return {
-    prompt: pick.prompt,
-    promptTranslation: pick.promptTranslation || "",
-    hint: pick.hint || ""
+    phrase: cleanPhrase,
+    translation: String(parsed.translation || "").trim(),
+    why: String(parsed.why || "").trim(),
+    rule: String(parsed.rule || "").trim(),
+    example: String(parsed.example || "").trim(),
+    exampleTranslation: String(parsed.exampleTranslation || "").trim(),
+    source
   };
 }
 async function generateTestPrompt(settings = {}, options = {}) {
-  const withTimeout = (promise, ms) => Promise.race([
-    promise,
-    new Promise((_2, reject) => setTimeout(() => reject(new Error("AI prompt timed out.")), ms))
-  ]);
   const targetLanguage = resolveLanguageName(settings);
-  const langId = settings?.language || "ja";
   const level = settings?.level || "Beginner";
   const mode = options?.mode === "reply" ? "reply" : "translate";
-  const savedWord = (options?.savedWord || "").trim();
-  const recent = Array.isArray(options?.previousPrompts) ? options.previousPrompts.slice(-6) : [];
-  const modeInstruction = mode === "reply" ? `Create 1 short ${level}-level conversational prompt or mini-scenario written in ${targetLanguage} (1-2 sentences) for the learner to reply to naturally in ${targetLanguage}.` : `Create 1 short ${level}-level English sentence or mini-scenario for a learner to translate into ${targetLanguage}.`;
-  const wordInstruction = savedWord ? `Naturally include or test this vocabulary concept: ${JSON.stringify(savedWord)}.` : "";
-  const avoidInstruction = recent.length ? `Do NOT repeat any of these previous prompts: ${JSON.stringify(recent)}.` : "";
-  const prompt = `${modeInstruction}
-${wordInstruction}
-${avoidInstruction}
-Return valid JSON ONLY (no markdown, escape any double quotes inside strings):
-${mode === "reply" ? `{"prompt":"<prompt text in ${targetLanguage}>","promptTranslation":"<clear English translation of prompt>","hint":"<1 short vocabulary or grammar hint in English>"}` : `{"prompt":"<prompt text in English>","promptTranslation":"","hint":"<1 short vocabulary or grammar hint in English>"}`}`;
-  const parsePrompt = (raw) => {
-    const parsed = safeParseJsonObject(raw);
-    return {
-      prompt: String(parsed.prompt || "Write two sentences about your morning routine.").trim(),
-      promptTranslation: String(parsed.promptTranslation || "").trim(),
-      hint: String(parsed.hint || "").trim()
-    };
+  const savedCard = options?.savedCard || null;
+  const savedDirective = savedCard?.phrase ? `Include the concept "${savedCard.phrase}" (${savedCard.translation || ""}).` : "";
+  const prompt = mode === "reply" ? `Generate 1 short ${level} conversational prompt in ${targetLanguage} (1 sentence) for a learner to reply to, plus a brief English hint and English translation. ${savedDirective} Return JSON ONLY: {"promptText":"<${targetLanguage}>","promptTranslation":"<English>","hint":"<English>"}` : `Generate 1 short ${level} English sentence (6-14 words) for the learner to translate into ${targetLanguage}, plus a brief English grammar/vocab hint. ${savedDirective} Return JSON ONLY: {"promptText":"<English>","hint":"<English>"}`;
+  const { text: raw, source } = await generateDirect(prompt, { json: true, maxOutputTokens: 240 });
+  const parsed = parseJsonObj(raw);
+  return {
+    promptText: String(parsed.promptText || "").trim(),
+    promptTranslation: String(parsed.promptTranslation || "").trim(),
+    hint: String(parsed.hint || "").trim(),
+    source
   };
-  try {
-    await withTimeout(ensureAppCheck(), 2500);
-    const { cloudModel } = getModels();
-    const res = await withTimeout(
-      cloudModel.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          maxOutputTokens: 180,
-          responseMimeType: "application/json"
-        }
-      }),
-      6500
-    );
-    return parsePrompt(res.response.text());
-  } catch {
-    try {
-      const { hybridModel } = getModels();
-      const res = await withTimeout(
-        hybridModel.generateContent({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            maxOutputTokens: 180,
-            temperature: 0.55
-          }
-        }),
-        5e3
-      );
-      return parsePrompt(res.response.text());
-    } catch {
-      return pickFallbackPrompt(langId, mode, recent);
-    }
-  }
 }
 async function evaluateTestAnswer(promptText, userAnswer, settings = {}, options = {}) {
   const answer = (userAnswer || "").trim();
-  if (!answer) throw new Error("Write an answer first.");
-  await ensureAppCheck();
-  const { hybridModel, cloudModel } = getModels();
+  if (!answer) throw new Error("Write a sentence first.");
   const targetLanguage = resolveLanguageName(settings);
   const level = settings?.level || "Beginner";
   const mode = options?.mode === "reply" ? "reply" : "translate";
-  const taskLine = promptText ? mode === "reply" ? `Target ${targetLanguage} prompt to reply to: ${JSON.stringify(promptText)}` : `Target English prompt to translate into ${targetLanguage}: ${JSON.stringify(promptText)}` : `Task: Free writing in ${targetLanguage}`;
-  const correctionInstruction = mode === "reply" ? `- The prompt is a question/scenario in ${targetLanguage}. The student must ANSWER it in ${targetLanguage} (do NOT repeat or rewrite the prompt!). Set "corrected" to a natural, level-appropriate REPLY to the prompt in ${targetLanguage}.` : `- Set "corrected" to the accurate, natural ${targetLanguage} translation of the English prompt.`;
-  const prompt = `You are a strict, fair ${targetLanguage} tutor grading a ${level} learner.
-${taskLine}
-Student wrote: ${JSON.stringify(answer)}
-
-Grade fairly on a 0-100 scale based on actual error severity:
-- 95-100: Fully natural and grammatically accurate.
-- 70-85: Right meaning and all core content words are right, with only minor errors (such as a missing article, noun capitalization, or a small spelling typo). Deduct ~8-10% per minor grammar/article error and ~3-5% per typo or capitalization slip.
-- 40-65: Right general meaning, but major grammar or word-order errors.
-- 0-15: Wrong language (e.g. English instead of ${targetLanguage}) or completely wrong core meaning/vocabulary (e.g. translating 'cat' as 'Hund').
-
-Rubric fields:
-1. "writtenInTargetLanguage" (boolean): Is the answer written in ${targetLanguage}?
-2. "meaningMismatch" (boolean): True ONLY if the student wrote in the wrong language or used completely wrong core content words/meaning (do NOT set true for missing articles, capitalization, or spelling typos).
-3. "meaningScore" (0-50), "grammarScore" (0-30), "spellingScore" (0-20), and "accuracy" (0-100 = sum of the three).
-${correctionInstruction}
-4. "mistakes": Break out EVERY distinct error separately (do NOT lump the whole sentence into one item). For example, separately list: (a) missing/wrong article, (b) spelling typo, (c) capitalization error. Keep each "reason" concise (under 14 words), and NEVER contradict the student's actual punctuation or mislabel pronouns (such as German 'Ich', 'Du', 'Sie') as 'nouns' when explaining capitalization (call it sentence-start capitalization).
-5. "howToSolve": Array of 2-3 short, beginner-friendly rules explaining WHY each mistake happened and HOW to avoid it next time (for example: 'auf + static location uses Dative case: die Matte -> der Matte' and 'All German nouns start with a capital letter').
-6. Use single quotes instead of double quotes inside string values.
-
-Return valid JSON ONLY:
-{"writtenInTargetLanguage":<true|false>,"meaningMismatch":<true|false>,"meaningScore":<0-50>,"grammarScore":<0-30>,"spellingScore":<0-20>,"accuracy":<0-100>,"corrected":"<natural ${targetLanguage} ${mode === "reply" ? "reply" : "translation"}>","mistakes":[{"wrong":"<specific token/phrase>","right":"<specific fix>","reason":"<under 14 words>"}],"howToSolve":["<rule 1 explaining why & how>","<rule 2>"]}`;
-  const parseEval = (raw, sourceLabel, strict = false) => {
-    let parsed;
-    try {
-      parsed = safeParseJsonObject(raw);
-    } catch (err) {
-      if (strict) throw err;
-      const accMatch = (raw || "").match(/"accuracy"\s*:\s*(\d{1,3})/);
-      const corrMatch = (raw || "").match(/"corrected"\s*:\s*"([^"]*)"/);
-      const guideMatch = (raw || "").match(/"(?:howToSolve|guide)"\s*:\s*"([^"]*)"/);
-      if (!accMatch && !corrMatch) {
-        throw new Error("Could not parse evaluation response. Please try again.");
-      }
-      parsed = {
-        writtenInTargetLanguage: true,
-        meaningMismatch: false,
-        accuracy: accMatch ? Number(accMatch[1]) : 65,
-        corrected: corrMatch ? corrMatch[1] : answer,
-        mistakes: [],
-        howToSolve: guideMatch ? [guideMatch[1]] : ["Review vocabulary, capitalization, and word order."]
-      };
-    }
-    let mistakes = Array.isArray(parsed.mistakes) ? parsed.mistakes.filter((m) => m && (m.wrong || m.reason)).map((m) => ({
-      wrong: String(m.wrong || "").trim(),
-      right: String(m.right || "").trim(),
-      reason: String(m.reason || "").trim()
-    })) : [];
-    if (strict && Number(parsed.accuracy) < 90 && mistakes.length === 0) {
-      throw new Error("Incomplete evaluation: missing itemized mistakes.");
-    }
-    const hasRubric = Number.isFinite(Number(parsed.meaningScore)) && Number.isFinite(Number(parsed.grammarScore)) && Number.isFinite(Number(parsed.spellingScore));
-    const meaningScore = hasRubric ? Math.min(50, Math.max(0, Math.round(Number(parsed.meaningScore)))) : null;
-    const rubricTotal = hasRubric ? meaningScore + Math.min(30, Math.max(0, Math.round(Number(parsed.grammarScore)))) + Math.min(20, Math.max(0, Math.round(Number(parsed.spellingScore)))) : null;
-    let acc = Number.isFinite(Number(parsed.accuracy)) ? Math.round(Number(parsed.accuracy)) : rubricTotal ?? 0;
-    if (rubricTotal !== null) {
-      acc = Math.min(acc, rubricTotal);
-    }
-    const corrected = String(parsed.corrected || answer).trim();
-    const rawSolve = parsed.howToSolve ?? parsed.guide;
-    let howToSolve = Array.isArray(rawSolve) ? rawSolve.map((s) => String(s || "").trim()).filter(Boolean) : String(rawSolve || "").split(/\n+/).map((s) => s.replace(/^[-*\d.)\s]+/, "").trim()).filter(Boolean);
-    if (answer.endsWith("?")) {
-      howToSolve = howToSolve.filter((s) => !/add a question mark/i.test(s));
-      mistakes = mistakes.filter((m) => !/add a question mark/i.test(m.reason));
-    }
-    const clearlyEnglish = isEnglishText(answer);
-    const wrongLanguage = parsed.writtenInTargetLanguage === false || clearlyEnglish;
-    if (wrongLanguage) {
-      acc = clearlyEnglish && parsed.writtenInTargetLanguage === false ? 0 : Math.min(acc, 10);
-      const hasLangMistake = mistakes.some((m) => /english|wrong language|target language/i.test(m.reason));
-      if (!hasLangMistake) {
-        mistakes = [
-          {
-            wrong: answer,
-            right: corrected !== answer ? corrected : "",
-            reason: `Written in English instead of ${targetLanguage}.`
-          },
-          ...mistakes
-        ];
-      }
-      if (!howToSolve.length) {
-        howToSolve = [`Reply in ${targetLanguage} rather than English using the sample above as a model.`];
-      }
-    } else if (parsed.meaningMismatch === true && meaningScore !== null && meaningScore <= 15) {
-      acc = Math.min(acc, 25);
-    } else if (mistakes.length > 0 && acc >= 98) {
-      acc = 94;
-    }
-    acc = Math.min(100, Math.max(0, acc));
-    if (!howToSolve.length) {
-      howToSolve = [`Compare your phrasing with "${corrected}" and note the grammar and spelling differences.`];
-    }
-    return {
-      accuracy: acc,
-      corrected,
-      mistakes,
-      howToSolve,
-      guide: howToSolve.join(" "),
-      source: sourceLabel
-    };
+  const prompt = `Evaluate this ${level} learner's ${targetLanguage} ${mode === "reply" ? "reply" : "translation"}.
+Prompt: ${JSON.stringify(promptText || "(Free writing)")}
+Learner answer: ${JSON.stringify(answer)}
+Return JSON ONLY:
+{"writtenInTargetLanguage":true,"accuracy":85,"corrected":"<natural ${targetLanguage} sentence>","mistakes":[{"wrong":"<span or empty>","right":"<fix>","reason":"<English explanation>"}],"howToSolve":["<English tip 1>","<English tip 2>"]}`;
+  const { text: raw, source } = await generateDirect(prompt, { json: true, maxOutputTokens: 650 });
+  const parsed = parseJsonObj(raw);
+  const wrongLang = parsed.writtenInTargetLanguage === false || isEnglishText(answer);
+  const mistakes = Array.isArray(parsed.mistakes) ? parsed.mistakes.map((m) => ({
+    wrong: String(m?.wrong || "").trim(),
+    right: String(m?.right || "").trim(),
+    reason: String(m?.reason || "").trim()
+  })) : [];
+  const howToSolve = Array.isArray(parsed.howToSolve) ? parsed.howToSolve.map((s) => String(s || "").trim()).filter(Boolean) : [];
+  let accuracy = Number.isFinite(Number(parsed.accuracy)) ? Math.round(Number(parsed.accuracy)) : 75;
+  if (wrongLang) accuracy = Math.min(accuracy, 10);
+  return {
+    accuracy: Math.min(100, Math.max(0, accuracy)),
+    corrected: String(parsed.corrected || answer).trim(),
+    mistakes,
+    howToSolve: howToSolve.length ? howToSolve : ["Compare your sentence with the natural version above."],
+    guide: howToSolve.join(" "),
+    source
   };
-  const withTimeout = (promise, ms) => Promise.race([
-    promise,
-    new Promise((_2, reject) => setTimeout(() => reject(new Error("AI evaluation timed out.")), ms))
-  ]);
-  const runCloudEval = async (strict = true) => {
-    await withTimeout(ensureAppCheck(), 2500);
-    const { cloudModel: cloudModel2 } = getModels();
-    const res = await withTimeout(
-      cloudModel2.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          maxOutputTokens: 700,
-          responseMimeType: "application/json"
-        }
-      }),
-      8e3
-    );
-    return parseEval(res.response.text(), "Cloud", strict);
-  };
-  try {
-    try {
-      return await runCloudEval(true);
-    } catch {
-      return await runCloudEval(false);
-    }
-  } catch {
-    const { hybridModel: hybridModel2 } = getModels();
-    const res = await withTimeout(
-      hybridModel2.generateContent({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          maxOutputTokens: 700,
-          temperature: 0.2
-        }
-      }),
-      5e3
-    );
-    const source = res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
-    return parseEval(res.response.text(), source);
-  }
 }
 
 // src/web/entry.js
 if (typeof window !== "undefined") {
-  window.__nudgeWebAI = ai_exports;
+  window.__nudgeWebAI = ai_client_exports;
 }
 await Promise.resolve().then(() => (init_options2(), options_exports));
 await Promise.resolve().then(() => (init_sandbox(), sandbox_exports));
@@ -39913,40 +39403,6 @@ firebase/app/dist/esm/index.esm.js:
    * limitations under the License.
    *)
 
-@firebase/app-check/dist/esm/index.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2021 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
 @firebase/ai/dist/esm/index.esm.js:
   (**
    * @license
@@ -39983,6 +39439,40 @@ firebase/app/dist/esm/index.esm.js:
   (**
    * @license
    * Copyright 2026 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+  (**
+   * @license
+   * Copyright 2021 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.
