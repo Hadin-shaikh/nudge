@@ -7,6 +7,7 @@ const STORAGE_KEY = "nudge_settings";
 const SAVED_CARDS_KEY = "nudge_saved_cards";
 const DAILY_COUNT_KEY = "nudge_daily_count";
 const PAUSED_UNTIL_KEY = "nudge_paused_until";
+const KNOWN_WORDS_KEY = "nudge_known_words";
 
 export const LEVEL_LIMITS = {
   Beginner: { min: 1, max: 25, default: 10 },
@@ -240,10 +241,71 @@ export async function clearAllUserData() {
     await new Promise((resolve) => chrome.storage.local.clear(resolve));
   }
   try {
-    for (const key of [STORAGE_KEY, SAVED_CARDS_KEY, DAILY_COUNT_KEY, PAUSED_UNTIL_KEY]) {
+    for (const key of [STORAGE_KEY, SAVED_CARDS_KEY, DAILY_COUNT_KEY, PAUSED_UNTIL_KEY, KNOWN_WORDS_KEY]) {
       globalThis.localStorage?.removeItem(key);
     }
   } catch {
     // Ignore storage errors
   }
+}
+
+async function readKnownWordsMap() {
+  if (hasChromeLocal()) {
+    return new Promise((resolve) => {
+      chrome.storage.local.get({ [KNOWN_WORDS_KEY]: {} }, (items) => {
+        const map = items?.[KNOWN_WORDS_KEY];
+        resolve(map && typeof map === "object" ? map : {});
+      });
+    });
+  }
+  try {
+    const raw = globalThis.localStorage?.getItem(KNOWN_WORDS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function writeKnownWordsMap(map) {
+  if (hasChromeLocal()) {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [KNOWN_WORDS_KEY]: map }, () => resolve(map));
+    });
+  }
+  try {
+    globalThis.localStorage?.setItem(KNOWN_WORDS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+  return map;
+}
+
+export async function getKnownWords(language) {
+  const lang = (language || "ja").trim().toLowerCase();
+  const map = await readKnownWordsMap();
+  return Array.isArray(map[lang]) ? map[lang] : [];
+}
+
+export async function addKnownWord(language, phrase) {
+  const lang = (language || "ja").trim().toLowerCase();
+  const normalized = (phrase || "").trim().toLowerCase();
+  if (!normalized) return getKnownWords(lang);
+  const map = await readKnownWordsMap();
+  const list = Array.isArray(map[lang]) ? map[lang] : [];
+  if (!list.includes(normalized)) {
+    map[lang] = [...list, normalized];
+    await writeKnownWordsMap(map);
+  }
+  return map[lang];
+}
+
+export async function removeKnownWord(language, phrase) {
+  const lang = (language || "ja").trim().toLowerCase();
+  const normalized = (phrase || "").trim().toLowerCase();
+  const map = await readKnownWordsMap();
+  const list = Array.isArray(map[lang]) ? map[lang] : [];
+  map[lang] = list.filter((w) => w !== normalized);
+  await writeKnownWordsMap(map);
+  return map[lang];
 }

@@ -12,6 +12,9 @@ import {
   getDailyHighlightCount,
   incrementDailyHighlightCount,
   getPausedUntil,
+  getKnownWords,
+  addKnownWord,
+  removeKnownWord,
 } from "../shared/storage.js";
 
 if (!window.__nudgeContentLoaded) {
@@ -113,6 +116,7 @@ const currentDomain = normalizeDomain(window.location.hostname);
 
 let currentSettings = null;
 let pausedUntil = 0;
+let knownPhrases = new Set();
 let savedIds = new Set();
 let cardsById = new Map();
 let markCounter = 0;
@@ -700,6 +704,22 @@ function openCardForData(card, rect, markEl = null) {
 
   btnGroup.append(saveBtn, explainBtn);
 
+  const knowBtn = document.createElement("button");
+  knowBtn.type = "button";
+  knowBtn.className = "nudge-link";
+  knowBtn.textContent = "Already know";
+  knowBtn.addEventListener("click", async () => {
+    const lang = currentSettings?.language || "ja";
+    const phrase = (card.phrase || "").trim();
+    if (!phrase) return;
+    const list = await addKnownWord(lang, phrase);
+    knownPhrases = new Set(list);
+    unwrapPhraseMarks(phrase);
+    cardEl.classList.remove("open");
+    activeMarkEl = null;
+    showKnownUndoToast(lang, phrase);
+  });
+
   const blockLink = document.createElement("button");
   blockLink.type = "button";
   blockLink.className = "nudge-link";
@@ -708,7 +728,7 @@ function openCardForData(card, rect, markEl = null) {
     await blockCurrentSite();
   });
 
-  actions.append(btnGroup, blockLink);
+  actions.append(btnGroup, knowBtn, blockLink);
   const bgLayer = document.createElement("div");
   bgLayer.className = "nudge-card-bg";
   bgLayer.setAttribute("aria-hidden", "true");
@@ -850,6 +870,50 @@ function showUndoToast(domain) {
   toastTimer = setTimeout(() => {
     toastEl.classList.remove("open");
   }, 5000);
+}
+
+function showKnownUndoToast(lang, phrase) {
+  ensureShadowHost();
+  clearTimeout(toastTimer);
+  toastEl.innerHTML = "";
+
+  const msg = document.createElement("span");
+  msg.textContent = `Marked "${phrase}" as known`;
+
+  const undoBtn = document.createElement("button");
+  undoBtn.type = "button";
+  undoBtn.className = "nudge-undo-btn";
+  undoBtn.textContent = "Undo";
+  undoBtn.addEventListener("click", async () => {
+    clearTimeout(toastTimer);
+    toastEl.classList.remove("open");
+    const list = await removeKnownWord(lang, phrase);
+    knownPhrases = new Set(list);
+    scheduleRescan(true);
+  });
+
+  toastEl.append(msg, undoBtn);
+  requestAnimationFrame(() => {
+    toastEl.classList.add("open");
+  });
+
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove("open");
+  }, 5000);
+}
+
+function unwrapPhraseMarks(phrase) {
+  const target = (phrase || "").trim().toLowerCase();
+  if (!target) return;
+  document.querySelectorAll(`mark[${MARK_ATTR}="true"]`).forEach((mark) => {
+    if ((mark.textContent || "").trim().toLowerCase() === target) {
+      const parent = mark.parentNode;
+      if (parent) {
+        parent.replaceChild(document.createTextNode(mark.textContent || ""), mark);
+        parent.normalize();
+      }
+    }
+  });
 }
 
 async function blockCurrentSite() {
@@ -1013,7 +1077,7 @@ function highlightCards(cards, maxHighlights, usedPhrases = new Set()) {
   for (let i = 0; i < cards.length && count < maxHighlights; i++) {
     const card = cards[i];
     const key = (card.phrase || "").trim().toLowerCase();
-    if (!key || usedPhrases.has(key)) continue;
+    if (!key || usedPhrases.has(key) || knownPhrases.has(key)) continue;
 
     const found = findPhraseMatchInRoots(roots, card.phrase);
     if (!found) continue;
@@ -1064,6 +1128,7 @@ async function scanPage(force = false) {
     return;
   }
   [currentSettings, pausedUntil] = await Promise.all([getSettings(), getPausedUntil()]);
+  knownPhrases = new Set(await getKnownWords(currentSettings.language));
 
   if (!currentSettings.consentGranted || pausedUntil > Date.now()) {
     clearHighlights();
@@ -1158,7 +1223,11 @@ async function scanPage(force = false) {
       const response = await sendRuntimeMessage({
         type: "GET_CARDS",
         text: chunk,
-        settings: { ...currentSettings, batchCount },
+        settings: {
+          ...currentSettings,
+          batchCount,
+          knownWords: Array.from(knownPhrases),
+        },
       });
       aiMs += Math.round(performance.now() - tAi0);
 
@@ -1217,6 +1286,12 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     } else {
       scheduleRescan(true);
     }
+    return;
+  }
+  if (areaName === "local" && changes.nudge_known_words) {
+    const lang = currentSettings?.language || "ja";
+    const map = changes.nudge_known_words.newValue || {};
+    knownPhrases = new Set(Array.isArray(map[lang]) ? map[lang] : []);
     return;
   }
   if (areaName !== "sync") return;
@@ -1316,6 +1391,7 @@ async function init() {
   ]);
   currentSettings = settings;
   pausedUntil = pauseTs;
+  knownPhrases = new Set(await getKnownWords(settings.language));
   savedIds = new Set(saved.map((item) => item.id));
 
   if (!currentSettings.consentGranted || pausedUntil > Date.now()) {

@@ -29,6 +29,13 @@ export async function makeCacheKey(text, settings) {
     Math.max(1, Number(settings?.batchCount) || Number(settings?.highlightsPerPage) || 5)
   );
   const hash = await sha256Hex(text);
+  const knownList = Array.isArray(settings?.knownWords)
+    ? [...new Set(settings.knownWords.map((w) => String(w).trim().toLowerCase()).filter(Boolean))].sort()
+    : [];
+  if (knownList.length > 0) {
+    const knownSig = (await sha256Hex(knownList.join("\n"))).slice(0, 12);
+    return `v5:${lang}:${level}:${focus}:${count}:${knownSig}:${hash}`;
+  }
   return `v5:${lang}:${level}:${focus}:${count}:${hash}`;
 }
 

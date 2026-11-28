@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  addKnownWord,
   DEFAULT_SETTINGS,
+  getKnownWords,
   getPausedUntil,
   localDateKey,
   normalizeDomain,
+  removeKnownWord,
   setPausedUntil,
 } from "../src/shared/storage.js";
 import { isEnglishText } from "../src/shared/languageDetect.js";
@@ -154,4 +157,29 @@ test("makeCacheKey hashes full text with SHA-256 and avoids raw text leakage", a
   assert.notEqual(key1, key2);
   assert.equal(key1.includes(prefix), false);
   assert.equal((await sha256Hex("hello")).length, 64);
+
+  const keyWithKnown = await makeCacheKey(text1, {
+    language: "ja",
+    level: "Beginner",
+    focus: "All",
+    batchCount: 5,
+    knownWords: ["hello"],
+  });
+  assert.notEqual(key1, keyWithKnown);
+});
+
+test("known words are stored per language and can be undone", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  await addKnownWord("ja", "Morning");
+  await addKnownWord("fr", "Morning");
+  assert.deepEqual(await getKnownWords("ja"), ["morning"]);
+  assert.deepEqual(await getKnownWords("fr"), ["morning"]);
+  await removeKnownWord("ja", "morning");
+  assert.deepEqual(await getKnownWords("ja"), []);
+  assert.deepEqual(await getKnownWords("fr"), ["morning"]);
 });
