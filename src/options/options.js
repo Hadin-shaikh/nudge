@@ -1235,15 +1235,119 @@ function bindEvents() {
   });
 
   // Practice test handlers
+  let reviewQueue = [];
+  let reviewTotal = 0;
+  let reviewCompleted = 0;
+
+  const writingPanel = document.getElementById("test-writing-panel");
+  const reviewPanel = document.getElementById("test-review-panel");
+  const promptActionsBar = document.querySelector(".test-prompt-actions");
+  const reviewEmpty = document.getElementById("review-empty");
+  const reviewCardEl = document.getElementById("review-card");
+  const reviewDoneEl = document.getElementById("review-done");
+  const reviewDoneText = document.getElementById("review-done-text");
+  const reviewProgress = document.getElementById("review-progress");
+  const reviewFrontWord = document.getElementById("review-front-word");
+  const reviewSpeakBtn = document.getElementById("review-speak-btn");
+  const reviewRevealBtn = document.getElementById("review-reveal-btn");
+  const reviewAnswerBox = document.getElementById("review-answer-box");
+  const reviewBackPhrase = document.getElementById("review-back-phrase");
+  const reviewBackNote = document.getElementById("review-back-note");
+  const reviewBackExample = document.getElementById("review-back-example");
+  const reviewAgainBtn = document.getElementById("review-again-btn");
+  const reviewGotItBtn = document.getElementById("review-got-it-btn");
+  const reviewRestartBtn = document.getElementById("review-restart-btn");
+
+  const renderReviewStep = () => {
+    if (!reviewPanel) return;
+    if (reviewTotal === 0) {
+      reviewEmpty.hidden = false;
+      reviewCardEl.hidden = true;
+      reviewDoneEl.hidden = true;
+      return;
+    }
+    reviewEmpty.hidden = true;
+    if (reviewQueue.length === 0) {
+      reviewCardEl.hidden = true;
+      reviewDoneEl.hidden = false;
+      reviewDoneText.textContent = `Session complete! Reviewed ${reviewTotal} saved ${reviewTotal === 1 ? "word" : "words"}.`;
+      return;
+    }
+    const card = reviewQueue[0];
+    reviewDoneEl.hidden = true;
+    reviewCardEl.hidden = false;
+    reviewProgress.textContent = `${Math.min(reviewTotal, reviewCompleted + 1)} / ${reviewTotal}`;
+    reviewFrontWord.textContent = card.translation || card.phrase;
+    reviewFrontWord.lang = card.language || currentSettings.language || "en";
+    reviewFrontWord.dir = (card.language || currentSettings.language) === "ar" ? "rtl" : "auto";
+    reviewBackPhrase.textContent = card.phrase || "";
+    reviewBackNote.textContent = card.rule || card.why || "";
+    reviewBackExample.textContent = card.exampleTranslation
+      ? `${card.example} — ${card.exampleTranslation}`
+      : card.example || "";
+    reviewRevealBtn.hidden = false;
+    reviewAnswerBox.hidden = true;
+  };
+
+  const startReviewSession = async () => {
+    const cards = await getSavedCards();
+    reviewQueue = [...cards];
+    reviewTotal = cards.length;
+    reviewCompleted = 0;
+    renderReviewStep();
+  };
+
+  if (reviewRevealBtn) {
+    reviewRevealBtn.addEventListener("click", () => {
+      reviewRevealBtn.hidden = true;
+      reviewAnswerBox.hidden = false;
+    });
+  }
+  if (reviewSpeakBtn) {
+    reviewSpeakBtn.addEventListener("click", async () => {
+      const card = reviewQueue[0];
+      if (!card) return;
+      await speakText(card.translation || card.phrase, card.language || currentSettings.language);
+    });
+  }
+  if (reviewAgainBtn) {
+    reviewAgainBtn.addEventListener("click", () => {
+      if (reviewQueue.length > 1) {
+        const current = reviewQueue.shift();
+        reviewQueue.push(current);
+      }
+      renderReviewStep();
+    });
+  }
+  if (reviewGotItBtn) {
+    reviewGotItBtn.addEventListener("click", () => {
+      reviewQueue.shift();
+      reviewCompleted += 1;
+      renderReviewStep();
+    });
+  }
+  if (reviewRestartBtn) {
+    reviewRestartBtn.addEventListener("click", () => startReviewSession());
+  }
+
   document.querySelectorAll("[data-test-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      activeTestMode = btn.getAttribute("data-test-mode") === "reply" ? "reply" : "translate";
+      const mode = btn.getAttribute("data-test-mode");
+      activeTestMode = mode === "reply" ? "reply" : mode === "review" ? "review" : "translate";
       document.querySelectorAll("[data-test-mode]").forEach((b) => {
         const active = b === btn;
         b.classList.toggle("active", active);
         b.setAttribute("aria-pressed", String(active));
       });
-      generateAndShowPrompt({ clearPrevious: true });
+      const isReview = activeTestMode === "review";
+      if (writingPanel) writingPanel.hidden = isReview;
+      if (reviewPanel) reviewPanel.hidden = !isReview;
+      if (promptActionsBar) promptActionsBar.hidden = isReview;
+      if (isReview) {
+        startReviewSession();
+      } else {
+        generateAndShowPrompt({ clearPrevious: true });
+      }
     });
   });
 

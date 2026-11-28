@@ -524,6 +524,7 @@
                 <div class="test-mode-group" role="group" aria-label="Practice mode">
                   <button type="button" class="test-mode-btn active" data-test-mode="translate" aria-pressed="true">Translate</button>
                   <button type="button" class="test-mode-btn" data-test-mode="reply" aria-pressed="false">Free reply</button>
+                  <button type="button" class="test-mode-btn" data-test-mode="review" aria-pressed="false">Review saved</button>
                 </div>
                 <div class="test-prompt-actions">
                   <button id="test-saved-chip" type="button" class="test-toggle-pill" aria-pressed="false">
@@ -535,54 +536,83 @@
               </div>
             </div>
 
-            <div id="test-prompt-box" class="test-prompt-box" hidden>
-              <span id="test-saved-word-badge" class="test-saved-word-badge" hidden></span>
-              <strong id="test-prompt-text"></strong>
-              <div class="test-hint-row">
-                <div class="test-prompt-toggles">
-                  <button id="test-hint-toggle" type="button" class="text-link-btn test-hint-btn" hidden>Show hint</button>
-                  <button id="test-translate-prompt-toggle" type="button" class="text-link-btn test-hint-btn" hidden>Translate prompt</button>
+            <div id="test-writing-panel">
+              <div id="test-prompt-box" class="test-prompt-box" hidden>
+                <span id="test-saved-word-badge" class="test-saved-word-badge" hidden></span>
+                <strong id="test-prompt-text"></strong>
+                <div class="test-hint-row">
+                  <div class="test-prompt-toggles">
+                    <button id="test-hint-toggle" type="button" class="text-link-btn test-hint-btn" hidden>Show hint</button>
+                    <button id="test-translate-prompt-toggle" type="button" class="text-link-btn test-hint-btn" hidden>Translate prompt</button>
+                  </div>
+                  <span id="test-prompt-hint" class="test-prompt-hint" hidden></span>
+                  <span id="test-prompt-translation" class="test-prompt-hint" hidden></span>
                 </div>
-                <span id="test-prompt-hint" class="test-prompt-hint" hidden></span>
-                <span id="test-prompt-translation" class="test-prompt-hint" hidden></span>
+              </div>
+
+              <label class="field-label" for="test-answer-input">Your writing</label>
+              <textarea
+                id="test-answer-input"
+                class="text-input test-textarea"
+                rows="4"
+                placeholder="Write a sentence or paragraph in your target language..."
+              ></textarea>
+
+              <div class="preview-actions">
+                <button id="test-check-btn" type="button" class="cta-btn compact">Check my writing</button>
+                <button id="test-clear-btn" type="button" class="secondary-btn">Clear</button>
+              </div>
+              <div class="test-error-row">
+                <p id="test-error" class="error-text" hidden></p>
+                <button id="test-retry-btn" type="button" class="secondary-btn compact-pill" hidden>Retry</button>
+              </div>
+
+              <div id="test-result" class="test-result" hidden>
+                <div class="test-score-row">
+                  <span class="test-score-label">Accuracy</span>
+                  <strong id="test-accuracy" class="test-accuracy">0%</strong>
+                  <span id="test-source-badge" class="test-source-badge" hidden>Cloud</span>
+                </div>
+                <div class="test-corrected-box">
+                  <span id="test-corrected-label" class="field-label">Natural translation</span>
+                  <p id="test-corrected" class="test-corrected-text"></p>
+                  <button id="test-speak-btn" type="button" class="secondary-btn">Speak correction</button>
+                </div>
+                <div id="test-mistakes-wrap" class="test-mistakes-wrap">
+                  <span class="field-label">Mistakes &amp; fixes</span>
+                  <ul id="test-mistakes-list" class="test-mistakes-list"></ul>
+                </div>
+                <div class="test-guide-box">
+                  <span class="field-label">How to solve them</span>
+                  <ul id="test-guide-list" class="test-guide-list"></ul>
+                </div>
               </div>
             </div>
 
-            <label class="field-label" for="test-answer-input">Your writing</label>
-            <textarea
-              id="test-answer-input"
-              class="text-input test-textarea"
-              rows="4"
-              placeholder="Write a sentence or paragraph in your target language..."
-            ></textarea>
-
-            <div class="preview-actions">
-              <button id="test-check-btn" type="button" class="cta-btn compact">Check my writing</button>
-              <button id="test-clear-btn" type="button" class="secondary-btn">Clear</button>
-            </div>
-            <div class="test-error-row">
-              <p id="test-error" class="error-text" hidden></p>
-              <button id="test-retry-btn" type="button" class="secondary-btn compact-pill" hidden>Retry</button>
-            </div>
-
-            <div id="test-result" class="test-result" hidden>
-              <div class="test-score-row">
-                <span class="test-score-label">Accuracy</span>
-                <strong id="test-accuracy" class="test-accuracy">0%</strong>
-                <span id="test-source-badge" class="test-source-badge" hidden>Cloud</span>
+            <div id="test-review-panel" class="test-review-panel" hidden>
+              <p id="review-empty" class="empty-text" hidden>
+                No saved words yet. Hover any highlight on a webpage and click Save to build your review deck.
+              </p>
+              <div id="review-card" class="review-card" hidden>
+                <div class="review-meta-row">
+                  <span id="review-progress" class="saved-lang">1 / 1</span>
+                  <button id="review-speak-btn" type="button" class="secondary-btn compact-pill">Speak</button>
+                </div>
+                <p id="review-front-word" class="review-front-word"></p>
+                <button id="review-reveal-btn" type="button" class="cta-btn compact">Reveal answer</button>
+                <div id="review-answer-box" class="review-answer-box" hidden>
+                  <p id="review-back-phrase" class="review-back-phrase"></p>
+                  <p id="review-back-note" class="saved-rule"></p>
+                  <p id="review-back-example" class="saved-example"></p>
+                  <div class="preview-actions">
+                    <button id="review-again-btn" type="button" class="secondary-btn">Again</button>
+                    <button id="review-got-it-btn" type="button" class="cta-btn compact">Got it</button>
+                  </div>
+                </div>
               </div>
-              <div class="test-corrected-box">
-                <span id="test-corrected-label" class="field-label">Natural translation</span>
-                <p id="test-corrected" class="test-corrected-text"></p>
-                <button id="test-speak-btn" type="button" class="secondary-btn">Speak correction</button>
-              </div>
-              <div id="test-mistakes-wrap" class="test-mistakes-wrap">
-                <span class="field-label">Mistakes &amp; fixes</span>
-                <ul id="test-mistakes-list" class="test-mistakes-list"></ul>
-              </div>
-              <div class="test-guide-box">
-                <span class="field-label">How to solve them</span>
-                <ul id="test-guide-list" class="test-guide-list"></ul>
+              <div id="review-done" class="review-done" hidden>
+                <p id="review-done-text" class="summary-sentence"></p>
+                <button id="review-restart-btn" type="button" class="cta-btn compact">Review again</button>
               </div>
             </div>
           </section>

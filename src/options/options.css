@@ -2747,6 +2747,46 @@ a {
   border-color: #9e1f2c;
 }
 
+.test-review-panel {
+  margin-top: 12px;
+}
+
+.review-card {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.review-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.review-front-word {
+  margin: 0 0 14px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--wine);
+}
+
+.review-answer-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.review-back-phrase {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 /* Account Form */
 .auth-form {
   margin-top: 16px;
