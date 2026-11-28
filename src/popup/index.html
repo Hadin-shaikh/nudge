@@ -4,29 +4,51 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nudge</title>
+    <link rel="icon" type="image/png" href="../assets/icon-32.png" />
     <link rel="stylesheet" href="./popup.css" />
   </head>
   <body>
     <main class="popup">
-      <header class="popup-head">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <div>
-            <h1 class="title">Nudge</h1>
-            <p id="lang-label" class="lang-label">Loading…</p>
+      <header id="popup-hero" class="hero-banner">
+        <img id="hero-photo" class="hero-photo" src="" alt="" hidden aria-hidden="true" />
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-top">
+          <div class="brand">
+            <div class="brand-badge">
+              <img src="../assets/logo.png" alt="" class="brand-logo" width="26" height="26" />
+            </div>
+            <div class="brand-copy">
+              <h1 class="brand-title">Nudge</h1>
+              <p class="brand-sub">learn as you browse</p>
+            </div>
           </div>
+          <span id="lang-pill" class="lang-pill">JAPANESE</span>
         </div>
+
+        <p id="hero-tagline" class="hero-tagline">A little Japanese everywhere.</p>
       </header>
 
-      <section class="site-card">
-        <p id="site-domain" class="site-domain">Checking site…</p>
+      <section class="status-card" aria-live="polite">
+        <div class="status-left">
+          <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+          <div class="status-copy">
+            <p id="status-title" class="status-title">Checking page…</p>
+            <p id="status-sub" class="status-sub">Loading your settings</p>
+          </div>
+        </div>
         <button id="toggle-site-btn" type="button" class="toggle-btn" disabled>
-          Turn off on this site
+          Turn off
         </button>
       </section>
 
       <footer class="popup-foot">
-        <button id="open-options-btn" type="button" class="link-btn">Open Settings</button>
+        <button id="open-options-btn" type="button" class="link-btn">
+          <span>Open Settings</span>
+          <svg class="link-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </footer>
     </main>
 

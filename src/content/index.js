@@ -20,6 +20,93 @@ if (!window.__nudgeContentLoaded) {
 const HOST_ID = "nudge-shadow-host";
 const MARK_ATTR = "data-nudge-mark";
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "INPUT", "CODE", "PRE", "MARK"]);
+const THEME_SLUGS = {
+  ja: "japanese",
+  japanese: "japanese",
+  fr: "french",
+  french: "french",
+  de: "german",
+  german: "german",
+  it: "italian",
+  italian: "italian",
+  es: "spanish",
+  spanish: "spanish",
+  ko: "korean",
+  korean: "korean",
+  zh: "chinese",
+  chinese: "chinese",
+  mandarin: "chinese",
+  "mandarin chinese": "chinese",
+  pt: "portuguese",
+  portuguese: "portuguese",
+  ar: "arabic",
+  arabic: "arabic",
+  hi: "hindi",
+  hindi: "hindi",
+  ru: "russian",
+  russian: "russian",
+  nl: "dutch",
+  dutch: "dutch",
+  el: "greek",
+  greek: "greek",
+  tr: "turkish",
+  turkish: "turkish",
+  sa: "sanskrit",
+  sanskrit: "sanskrit",
+};
+
+function getThemeSlug(langIdOrName) {
+  const key = String(langIdOrName || "").trim().toLowerCase();
+  return THEME_SLUGS[key] || "japanese";
+}
+
+async function sendRuntimeMessage(payload) {
+  if (typeof chrome === "undefined" || !chrome?.runtime?.id || !chrome?.runtime?.sendMessage) {
+    throw new Error("Nudge was updated — refresh this tab to continue.");
+  }
+
+  const attempt = () => chrome.runtime.sendMessage(payload);
+
+  try {
+    return await attempt();
+  } catch (err) {
+    const msg = String(err?.message || err || "");
+    if (/context invalidated/i.test(msg) || !chrome?.runtime?.id) {
+      throw new Error("Nudge was updated — refresh this tab to continue.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    try {
+      return await attempt();
+    } catch (retryErr) {
+      const retryMsg = String(retryErr?.message || retryErr || "");
+      if (/context invalidated/i.test(retryMsg) || !chrome?.runtime?.id) {
+        throw new Error("Nudge was updated — refresh this tab to continue.");
+      }
+      throw new Error("Could not reach Nudge background worker.");
+    }
+  }
+}
+const PRIVATE_HOST_PATTERNS = [
+  /(^|\.)mail\.google\.com$/,
+  /(^|\.)outlook\.live\.com$/,
+  /(^|\.)outlook\.office\.com$/,
+  /(^|\.)mail\.yahoo\.com$/,
+  /(^|\.)proton\.me$/,
+  /(^|\.)web\.whatsapp\.com$/,
+  /(^|\.)discord\.com$/,
+  /(^|\.)slack\.com$/,
+  /(^|\.)docs\.google\.com$/,
+  /(^|\.)drive\.google\.com$/,
+];
+
+function isPrivatePage() {
+  const hostName = window.location.hostname.toLowerCase();
+  return (
+    PRIVATE_HOST_PATTERNS.some((pattern) => pattern.test(hostName)) ||
+    /(^|[.-])(bank|banking|wallet|patient|medical|health)([.-]|$)/i.test(hostName) ||
+    Boolean(document.querySelector('input[type="password"]'))
+  );
+}
 
 const currentDomain = normalizeDomain(window.location.hostname);
 
@@ -40,6 +127,8 @@ let countedThisPage = false;
 let shadowRoot = null;
 let cardEl = null;
 let toastEl = null;
+let selectionBtn = null;
+let pendingSelection = null;
 
 function getThemeVars(languageId) {
   return (THEMES[languageId] || THEMES.ja).vars;
@@ -57,32 +146,59 @@ function ensureShadowHost() {
   style.textContent = `
     :host {
       all: initial;
-      --accent: #2d5a7b;
-      --tint: #eef4f8;
-      --secondary: #4f7c9c;
+      --accent: #6B1A2B;
+      --tint: #EFD6D0;
+      --secondary: #541321;
       --pattern: none;
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-      font-family: "Segoe UI Variable", "Segoe UI", ui-sans-serif, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
 
     .nudge-card {
       position: fixed;
+      overflow: hidden;
+      isolation: isolate;
       z-index: 2147483647;
       width: 344px;
       max-width: calc(100vw - 24px);
-      background: #ffffff;
-      color: #1b1f23;
+      background: #FDF5F2;
+      color: #3A2028;
       border-radius: 14px;
       padding: 15px 16px 14px;
       box-shadow:
-        0 0 0 1px rgba(15, 23, 42, 0.08),
-        0 10px 28px -6px rgba(15, 23, 42, 0.16),
-        0 2px 6px 0 rgba(15, 23, 42, 0.06);
+        0 0 0 1px rgba(58, 32, 40, 0.12),
+        0 10px 28px -6px rgba(58, 32, 40, 0.18),
+        0 2px 6px 0 rgba(58, 32, 40, 0.06);
       opacity: 0;
       transform: translateY(6px) scale(0.97);
       will-change: opacity, transform;
       pointer-events: none;
       transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+
+    .nudge-card-bg {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image: var(--nudge-heritage-bg, none);
+      background-size: cover;
+      background-position: center;
+      opacity: 0.22;
+    }
+
+    .nudge-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(
+        155deg,
+        rgba(255, 250, 246, 0.88) 0%,
+        rgba(255, 250, 246, 0.78) 55%,
+        rgba(255, 250, 246, 0.86) 100%
+      );
     }
 
     .nudge-card.open {
@@ -148,7 +264,8 @@ function ensureShadowHost() {
       margin: 0 0 10px;
       padding: 7px 10px;
       border-radius: 8px;
-      background: #f6f7f8;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(4px);
       font-size: 0.79rem;
       line-height: 1.45;
       color: #3a4149;
@@ -158,7 +275,8 @@ function ensureShadowHost() {
       margin: 0 0 12px;
       padding: 8px 10px;
       border-radius: 8px;
-      background: var(--tint);
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(4px);
       font-size: 0.83rem;
       font-weight: 500;
       color: #1b1f23;
@@ -293,6 +411,25 @@ function ensureShadowHost() {
       outline-offset: 2px;
     }
 
+    .nudge-selection-btn {
+      position: fixed;
+      z-index: 2147483647;
+      border: 1px solid rgba(58, 32, 40, 0.16);
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(58, 32, 40, 0.22);
+      transition: transform 140ms var(--ease-out), background-color 150ms var(--ease-out);
+    }
+    .nudge-selection-btn:active {
+      transform: scale(0.97);
+    }
+
     @media (hover: hover) and (pointer: fine) {
       .nudge-btn:not(.secondary):hover:not(:disabled) {
         background: var(--secondary);
@@ -324,7 +461,23 @@ function ensureShadowHost() {
   toastEl.className = "nudge-toast";
   toastEl.setAttribute("role", "status");
 
-  shadowRoot.append(style, cardEl, toastEl);
+  selectionBtn = document.createElement("button");
+  selectionBtn.type = "button";
+  selectionBtn.className = "nudge-selection-btn";
+  selectionBtn.textContent = "Translate with Nudge";
+  selectionBtn.hidden = true;
+  selectionBtn.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  selectionBtn.addEventListener("mouseup", (e) => e.stopPropagation());
+  selectionBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    handleSelectionTranslate();
+  });
+
+  shadowRoot.append(style, cardEl, toastEl, selectionBtn);
   document.documentElement.appendChild(host);
   applyShadowTheme(currentSettings?.language || "ja");
 }
@@ -349,9 +502,8 @@ function scheduleHideCard() {
   }, 180);
 }
 
-function positionCardNear(targetEl) {
-  const rect = targetEl.getBoundingClientRect();
-  const cardWidth = 332;
+function positionCardNearRect(rect) {
+  const cardWidth = 344;
   const margin = 12;
 
   let left = rect.left;
@@ -379,7 +531,10 @@ function openCardForMark(markEl) {
   const id = markEl.getAttribute("data-nudge-id");
   const card = cardsById.get(id);
   if (!card) return;
+  openCardForData(card, markEl.getBoundingClientRect(), markEl);
+}
 
+function openCardForData(card, rect, markEl = null) {
   ensureShadowHost();
   clearTimeout(hideTimer);
   activeMarkEl = markEl;
@@ -405,27 +560,38 @@ function openCardForMark(markEl) {
 
   const why = document.createElement("p");
   why.className = "nudge-why";
-  const whyLabel = document.createElement("span");
-  whyLabel.className = "nudge-section-label";
-  whyLabel.textContent = "Why";
-  why.append(whyLabel, document.createTextNode(card.why));
+  if (card.why) {
+    const whyLabel = document.createElement("span");
+    whyLabel.className = "nudge-section-label";
+    whyLabel.textContent = "Why";
+    why.append(whyLabel, document.createTextNode(card.why));
+  } else {
+    why.hidden = true;
+  }
 
   const rule = document.createElement("p");
   rule.className = "nudge-rule";
-  const ruleLabel = document.createElement("span");
-  ruleLabel.className = "nudge-section-label";
-  ruleLabel.textContent = "Rule";
-  rule.append(ruleLabel, document.createTextNode(card.rule));
+  if (card.rule) {
+    const ruleLabel = document.createElement("span");
+    ruleLabel.className = "nudge-section-label";
+    ruleLabel.textContent = "Rule";
+    rule.append(ruleLabel, document.createTextNode(card.rule));
+  } else {
+    rule.hidden = true;
+  }
 
   const example = document.createElement("p");
   example.className = "nudge-example";
-  example.textContent = card.example;
-
-  if (card.exampleTranslation) {
-    const exampleTr = document.createElement("span");
-    exampleTr.className = "nudge-example-tr";
-    exampleTr.textContent = card.exampleTranslation;
-    example.appendChild(exampleTr);
+  if (card.example) {
+    example.textContent = card.example;
+    if (card.exampleTranslation) {
+      const exampleTr = document.createElement("span");
+      exampleTr.className = "nudge-example-tr";
+      exampleTr.textContent = card.exampleTranslation;
+      example.appendChild(exampleTr);
+    }
+  } else {
+    example.hidden = true;
   }
 
   const explainBox = document.createElement("p");
@@ -437,6 +603,20 @@ function openCardForMark(markEl) {
 
   const btnGroup = document.createElement("div");
   btnGroup.className = "nudge-btn-group";
+
+  if (canSpeakLanguage("en")) {
+    const speakWordBtn = document.createElement("button");
+    speakWordBtn.type = "button";
+    speakWordBtn.className = "nudge-btn secondary";
+    speakWordBtn.textContent = "Speak word";
+    speakWordBtn.addEventListener("click", () => {
+      speakWordBtn.textContent = "Speaking…";
+      speakText(card.phrase, "en", () => {
+        speakWordBtn.textContent = "Speak word";
+      });
+    });
+    btnGroup.appendChild(speakWordBtn);
+  }
 
   if (canSpeakLanguage(currentSettings?.language)) {
     const speakBtn = document.createElement("button");
@@ -483,7 +663,7 @@ function openCardForMark(markEl) {
     explainBtn.disabled = true;
     explainBtn.textContent = "Explaining…";
     try {
-      const response = await chrome.runtime.sendMessage({
+      const response = await sendRuntimeMessage({
         type: "EXPLAIN_CARD",
         card,
         settings: currentSettings,
@@ -499,8 +679,8 @@ function openCardForMark(markEl) {
         explainBtn.disabled = false;
         explainBtn.textContent = "Explain more";
       }
-    } catch {
-      explainBox.textContent = "Could not reach Nudge background worker.";
+    } catch (err) {
+      explainBox.textContent = err?.message || "Could not reach Nudge background worker.";
       explainBox.hidden = false;
       explainBtn.disabled = false;
       explainBtn.textContent = "Explain more";
@@ -518,13 +698,143 @@ function openCardForMark(markEl) {
   });
 
   actions.append(btnGroup, blockLink);
-  cardEl.append(head, translation, why, rule, example, explainBox, actions);
+  const bgLayer = document.createElement("div");
+  bgLayer.className = "nudge-card-bg";
+  bgLayer.setAttribute("aria-hidden", "true");
+  const slug = getThemeSlug(currentSettings?.language);
+  if (typeof chrome !== "undefined" && chrome?.runtime?.getURL) {
+    cardEl.style.setProperty("--nudge-heritage-bg", `url("${chrome.runtime.getURL(`assets/heritage/${slug}.jpg`)}")`);
+  }
+  cardEl.append(bgLayer, head, translation, why, rule, example, explainBox, actions);
 
-  positionCardNear(markEl);
+  positionCardNearRect(rect);
   requestAnimationFrame(() => {
     cardEl.classList.add("open");
   });
 }
+
+async function quickFallbackTranslate(phrase, languageId) {
+  const targetCode = languageId === "zh" ? "zh-CN" : languageId === "pt" ? "pt-PT" : languageId || "ja";
+  const url = new URL("https://translate.googleapis.com/translate_a/single");
+  url.searchParams.set("client", "gtx");
+  url.searchParams.set("sl", "en");
+  url.searchParams.set("tl", targetCode);
+  url.searchParams.set("dt", "t");
+  url.searchParams.set("q", phrase);
+  const resp = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+  if (!resp.ok) throw new Error("Translation service is unavailable.");
+  const data = await resp.json();
+  const translated = Array.isArray(data?.[0])
+    ? data[0].map((p) => (Array.isArray(p) ? p[0] : "")).filter(Boolean).join("")
+    : "";
+  if (!translated) throw new Error("No translation found.");
+  return {
+    phrase,
+    translation: translated,
+    why: "Direct selection translation.",
+    rule: "",
+    example: "",
+    exampleTranslation: "",
+    source: "Cloud",
+  };
+}
+
+async function handleSelectionTranslate() {
+  if (!pendingSelection || !selectionBtn) return;
+  const { phrase, context, rect } = pendingSelection;
+  pendingSelection = null;
+  selectionBtn.hidden = true;
+  selectionBtn.disabled = false;
+  selectionBtn.textContent = "Translate with Nudge";
+
+  openCardForData(
+    {
+      phrase,
+      translation: "Translating…",
+      why: "Looking up meaning in context…",
+      rule: "",
+      example: "",
+      exampleTranslation: "",
+      source: "Cloud",
+    },
+    rect,
+    null
+  );
+
+  let settings = currentSettings || { language: "ja", level: "Beginner" };
+  try {
+    if (chrome.runtime?.id) {
+      settings = currentSettings || (await getSettings());
+      currentSettings = settings;
+      const response = await sendRuntimeMessage({
+        type: "TRANSLATE_SELECTION",
+        phrase,
+        context,
+        settings,
+      });
+      if (response?.ok && response.card) {
+        openCardForData(response.card, rect, null);
+        return;
+      }
+    }
+  } catch {
+    // Extension context invalidated or worker sleeping — fall through to direct translation
+  }
+
+  try {
+    const fallbackCard = await quickFallbackTranslate(phrase, settings.language);
+    openCardForData(fallbackCard, rect, null);
+  } catch {
+    openCardForData(
+      {
+        phrase,
+        translation: "Translation unavailable",
+        why: "Could not reach translation service. Refresh the tab or check your connection.",
+        rule: "",
+        example: "",
+        exampleTranslation: "",
+        source: "Cloud",
+      },
+      rect,
+      null
+    );
+  }
+}
+
+function checkTextSelection() {
+  if (isPrivatePage() || (currentDomain && currentSettings?.blockedSites?.includes(currentDomain))) {
+    if (selectionBtn) selectionBtn.hidden = true;
+    pendingSelection = null;
+    return;
+  }
+  const sel = window.getSelection();
+  const text = sel ? sel.toString().replace(/\s+/g, " ").trim() : "";
+  if (!text || text.length > 160 || !sel.rangeCount) {
+    if (selectionBtn) selectionBtn.hidden = true;
+    pendingSelection = null;
+    return;
+  }
+
+  const activeEl = document.activeElement;
+  if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA")) {
+    if (selectionBtn) selectionBtn.hidden = true;
+    return;
+  }
+
+  const range = sel.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  if (!rect || (rect.width === 0 && rect.height === 0)) return;
+
+  const anchorText = range.startContainer?.textContent || "";
+  ensureShadowHost();
+  pendingSelection = { phrase: text, context: anchorText.slice(0, 220), rect };
+  selectionBtn.style.left = `${Math.max(12, Math.min(window.innerWidth - 160, rect.left))}px`;
+  selectionBtn.style.top = `${Math.max(12, rect.top - 36)}px`;
+  selectionBtn.hidden = false;
+}
+
+document.addEventListener("mouseup", () => setTimeout(checkTextSelection, 20));
+document.addEventListener("keyup", () => setTimeout(checkTextSelection, 20));
 
 function showUndoToast(domain) {
   ensureShadowHost();
@@ -585,9 +895,9 @@ function injectMarkStyle() {
   style.id = "nudge-mark-style";
   style.textContent = `
     mark[data-nudge-mark="true"] {
-      background-color: color-mix(in srgb, var(--nudge-accent, #2d5a7b) 18%, transparent);
+      background-color: color-mix(in srgb, var(--nudge-accent, #6B1A2B) 16%, transparent);
       color: inherit;
-      border-bottom: 2px solid var(--nudge-accent, #2d5a7b);
+      border-bottom: 2px solid var(--nudge-accent, #6B1A2B);
       border-radius: 4px;
       padding: 1px 4px;
       box-decoration-break: clone;
@@ -596,10 +906,10 @@ function injectMarkStyle() {
       transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
     }
     mark[data-nudge-mark="true"]:hover {
-      background-color: color-mix(in srgb, var(--nudge-accent, #2d5a7b) 28%, transparent);
+      background-color: color-mix(in srgb, var(--nudge-accent, #6B1A2B) 26%, transparent);
     }
     mark[data-nudge-mark="true"]:focus-visible {
-      outline: 2px solid var(--nudge-accent, #2d5a7b);
+      outline: 2px solid var(--nudge-accent, #6B1A2B);
       outline-offset: 2px;
     }
     @media (prefers-reduced-motion: reduce) {
@@ -612,7 +922,7 @@ function injectMarkStyle() {
 }
 
 const CHROME_EXCLUDE_SELECTOR =
-  "nav, header, footer, aside, [role='navigation'], [role='banner'], [role='contentinfo'], #mw-navigation, #mw-panel, #nudge-shadow-host";
+  "nav, header, footer, aside, table, .infobox, .navbox, .sidebar, .hatnote, .mw-editsection, .reference, .toc, [role='navigation'], [role='banner'], [role='contentinfo'], #mw-navigation, #mw-panel, #nudge-shadow-host";
 
 function getMainContentRoots() {
   const candidates = document.querySelectorAll(
@@ -769,16 +1079,24 @@ async function scanPage(force = false) {
   }
   currentSettings = await getSettings();
 
+  if (isPrivatePage()) {
+    console.log("[Nudge] Skipped: private or sensitive page.");
+    clearHighlights();
+    return;
+  }
+
   if (currentDomain && currentSettings.blockedSites.includes(currentDomain)) {
     console.log("[Nudge] Skipped: site is blocked.", { domain: currentDomain });
     clearHighlights();
     return;
   }
 
+  const tScan0 = performance.now();
   applyShadowTheme(currentSettings.language);
-  const perPage = Number(currentSettings.highlightsPerPage) || 10;
-  const targetChars = Math.min(10000, Math.max(1200, perPage * 90));
+  const perPage = Number(currentSettings.highlightsPerPage) || 6;
+  const targetChars = Math.min(1400, Math.max(900, perPage * 150));
   const text = extractVisibleText(targetChars);
+  const domMs = Math.round(performance.now() - tScan0);
   if (!text) {
     console.log("[Nudge] Skipped: extracted 0 chars from main content.");
     return;
@@ -812,9 +1130,8 @@ async function scanPage(force = false) {
 
   isScanning = true;
   try {
-    const cap = Math.min(perPage, remainingToday);
-    const maxChunks = Math.min(20, Math.max(1, Math.ceil(cap / 6)));
-    const chunks = splitTextIntoChunks(text, 600, maxChunks);
+    const cap = Math.min(6, perPage, remainingToday);
+    const chunks = splitTextIntoChunks(text, 1400, 1);
 
     console.log("[Nudge] Scanning English main-body text", {
       isEnglish: true,
@@ -833,23 +1150,29 @@ async function scanPage(force = false) {
     let totalCards = 0;
     let lastError = null;
 
+    let aiMs = 0;
+    let markMs = 0;
     for (const chunk of chunks) {
       const remainingForPage = cap - totalInserted;
       if (remainingForPage <= 0) break;
 
-      const batchCount = Math.min(10, Math.max(2, remainingForPage));
-      const response = await chrome.runtime.sendMessage({
+      const batchCount = Math.min(6, Math.max(2, remainingForPage));
+      const tAi0 = performance.now();
+      const response = await sendRuntimeMessage({
         type: "GET_CARDS",
         text: chunk,
         settings: { ...currentSettings, batchCount },
       });
+      aiMs += Math.round(performance.now() - tAi0);
 
       const cardCount = Array.isArray(response?.cards) ? response.cards.length : 0;
       totalCards += cardCount;
       if (response?.error) lastError = response.error;
 
       if (response?.ok && cardCount > 0) {
+        const tMark0 = performance.now();
         totalInserted += highlightCards(response.cards, remainingForPage, usedPhrases);
+        markMs += Math.round(performance.now() - tMark0);
       }
     }
 
@@ -857,6 +1180,11 @@ async function scanPage(force = false) {
       countedThisPage = true;
       await incrementDailyHighlightCount(totalInserted);
     }
+
+    const totalMs = Math.round(performance.now() - tScan0);
+    console.log(
+      `[Nudge perf] domMs=${domMs} aiRoute=cloud-first aiMs=${aiMs} markMs=${markMs} totalMs=${totalMs}`
+    );
 
     console.log("[Nudge] Scan complete", {
       isEnglish: true,
@@ -880,7 +1208,7 @@ async function scanPage(force = false) {
 
 function scheduleRescan(force = false) {
   clearTimeout(scanTimer);
-  scanTimer = setTimeout(() => scanPage(force), 350);
+  scanTimer = setTimeout(() => scanPage(force), 150);
 }
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
@@ -967,6 +1295,12 @@ async function init() {
   const [settings, saved] = await Promise.all([getSettings(), getSavedCards()]);
   currentSettings = settings;
   savedIds = new Set(saved.map((item) => item.id));
+
+  if (isPrivatePage()) {
+    console.log("[Nudge] Skipped: private or sensitive page.");
+    clearHighlights();
+    return;
+  }
 
   if (currentDomain && currentSettings.blockedSites.includes(currentDomain)) {
     return;

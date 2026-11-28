@@ -7,6 +7,16 @@ import {
   InferenceMode,
   InferenceSource,
 } from "firebase/ai";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithCredential,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from "firebase/auth";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBH9hrN391_gdMfNYea3Z8KvEQNaXiMng4",
@@ -93,16 +103,77 @@ export function getModels() {
   if (!hybridModelInstance) {
     hybridModelInstance = getGenerativeModel(aiInstance, {
       mode: InferenceMode.PREFER_ON_DEVICE,
-      inCloudParams: { model: "gemini-2.5-flash" },
+      inCloudParams: { model: "gemini-3.5-flash-lite" },
     });
   }
   if (!cloudModelInstance) {
     cloudModelInstance = getGenerativeModel(aiInstance, {
       mode: InferenceMode.ONLY_IN_CLOUD,
-      inCloudParams: { model: "gemini-2.5-flash" },
+      inCloudParams: { model: "gemini-3.5-flash-lite" },
     });
   }
   return { hybridModel: hybridModelInstance, cloudModel: cloudModelInstance };
+}
+
+let authInstance = null;
+let dbInstance = null;
+
+export function getFirebaseAuth() {
+  if (!authInstance) {
+    authInstance = getAuth(getFirebaseApp());
+  }
+  return authInstance;
+}
+
+export function getFirebaseDb() {
+  if (!dbInstance) {
+    dbInstance = getFirestore(getFirebaseApp());
+  }
+  return dbInstance;
+}
+
+export function onUserAuthChanged(callback) {
+  return onAuthStateChanged(getFirebaseAuth(), callback);
+}
+
+export async function signUpEmail(email, password) {
+  const cred = await createUserWithEmailAndPassword(getFirebaseAuth(), email, password);
+  return cred.user;
+}
+
+export async function signInEmail(email, password) {
+  const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+  return cred.user;
+}
+
+export async function signInWithGoogleIdToken(idToken) {
+  const credential = GoogleAuthProvider.credential(idToken);
+  const cred = await signInWithCredential(getFirebaseAuth(), credential);
+  return cred.user;
+}
+
+export async function signOutUser() {
+  await signOut(getFirebaseAuth());
+}
+
+export async function saveUserCloudData(uid, data) {
+  if (!uid) return;
+  const ref = doc(getFirebaseDb(), "users", uid);
+  await setDoc(
+    ref,
+    {
+      ...data,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export async function loadUserCloudData(uid) {
+  if (!uid) return null;
+  const ref = doc(getFirebaseDb(), "users", uid);
+  const snap = await getDoc(ref);
+  return snap.exists() ? snap.data() : null;
 }
 
 export { InferenceSource };

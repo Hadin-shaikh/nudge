@@ -14,12 +14,10 @@ export const THEMES = {
     name: "Japanese",
     nativeName: "日本語",
     vars: {
-      "--accent": "#2d5a7b",
-      "--tint": "#eef4f8",
-      "--secondary": "#4f7c9c",
-      "--pattern": svgPattern(
-        `<circle cx="24" cy="24" r="18" stroke="#2d5a7b" stroke-opacity="0.07" stroke-width="1"/><circle cx="24" cy="24" r="10" stroke="#2d5a7b" stroke-opacity="0.06" stroke-width="1"/>`
-      ),
+      "--accent": "#6B1A2B",
+      "--tint": "#EFD6D0",
+      "--secondary": "#541321",
+      "--pattern": "none",
     },
   },
   de: {
@@ -178,19 +176,6 @@ export const THEMES = {
       ),
     },
   },
-  vi: {
-    id: "vi",
-    name: "Vietnamese",
-    nativeName: "Tiếng Việt",
-    vars: {
-      "--accent": "#3a6b48",
-      "--tint": "#eff6f1",
-      "--secondary": "#598a67",
-      "--pattern": svgPattern(
-        `<path d="M24 8C28 18 28 30 24 40C20 30 20 18 24 8Z" stroke="#3a6b48" stroke-opacity="0.07" stroke-width="1"/>`
-      ),
-    },
-  },
   nl: {
     id: "nl",
     name: "Dutch",
@@ -204,6 +189,19 @@ export const THEMES = {
       ),
     },
   },
+  el: {
+    id: "el",
+    name: "Greek",
+    nativeName: "Ελληνικά",
+    vars: {
+      "--accent": "#1e5b88",
+      "--tint": "#eef5fb",
+      "--secondary": "#4a7fa8",
+      "--pattern": svgPattern(
+        `<circle cx="24" cy="24" r="10" stroke="#1e5b88" stroke-opacity="0.06" stroke-width="1"/><path d="M14 24h20" stroke="#1e5b88" stroke-opacity="0.06" stroke-width="1"/>`
+      ),
+    },
+  },
 };
 
 export const LANGUAGES = Object.values(THEMES).map(({ id, name, nativeName }) => ({
@@ -211,6 +209,24 @@ export const LANGUAGES = Object.values(THEMES).map(({ id, name, nativeName }) =>
   name,
   nativeName,
 }));
+
+export const LANGUAGE_PHOTOS = {
+  ja: "places/japan.jpg",
+  de: "places/germany.jpg",
+  es: "places/spain.jpg",
+  sa: "places/india.jpg",
+  ar: "places/arabic.jpg",
+  fr: "places/france.jpg",
+  ko: "places/korea.jpg",
+  zh: "places/china.jpg",
+  it: "places/italy.jpg",
+  pt: "places/portugal.jpg",
+  hi: "places/india.jpg",
+  ru: "places/russia.jpg",
+  tr: "places/turkey.jpg",
+  nl: "places/dutch.jpg",
+  el: "places/greece.jpg",
+};
 
 export function applyTheme(languageId, target = document?.documentElement) {
   const theme = THEMES[languageId] || THEMES.ja;

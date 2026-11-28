@@ -1,17 +1,47 @@
-import { THEMES, applyTheme } from "../shared/themes.js";
+import "@fontsource/shippori-mincho/400.css";
+import "@fontsource/shippori-mincho/700.css";
+import "./popup.css";
+
+import { LANGUAGE_PHOTOS, applyTheme } from "../shared/themes.js";
 import { getSettings, saveSettings, normalizeDomain } from "../shared/storage.js";
 
-const langLabel = document.getElementById("lang-label");
-const siteDomainEl = document.getElementById("site-domain");
+const heroPhoto = document.getElementById("hero-photo");
+const langPill = document.getElementById("lang-pill");
+const heroTagline = document.getElementById("hero-tagline");
+const statusDot = document.getElementById("status-dot");
+const statusTitle = document.getElementById("status-title");
+const statusSub = document.getElementById("status-sub");
 const toggleBtn = document.getElementById("toggle-site-btn");
 const openOptionsBtn = document.getElementById("open-options-btn");
 
 let currentDomain = "";
 let currentSettings = null;
 
-function renderToggleButton(isBlocked) {
-  toggleBtn.textContent = isBlocked ? "Turn on here" : "Turn off on this site";
+function renderStatus(isBlocked, isUnavailable = false) {
+  statusDot.classList.toggle("is-off", !isUnavailable && isBlocked);
+  statusDot.classList.toggle("is-unavailable", isUnavailable);
+
+  if (isUnavailable) {
+    statusTitle.textContent = "Unavailable on this page";
+    statusSub.textContent = "Not supported on browser pages";
+    toggleBtn.textContent = "Turn off";
+    toggleBtn.disabled = true;
+    toggleBtn.classList.remove("is-blocked");
+    return;
+  }
+
+  toggleBtn.disabled = false;
   toggleBtn.classList.toggle("is-blocked", isBlocked);
+
+  if (isBlocked) {
+    statusTitle.textContent = "Nudge is off";
+    statusSub.textContent = `Paused on ${currentDomain}`;
+    toggleBtn.textContent = "Turn on";
+  } else {
+    statusTitle.textContent = "Nudge is on";
+    statusSub.textContent = `${currentDomain} · ${currentSettings.level}`;
+    toggleBtn.textContent = "Turn off";
+  }
 }
 
 async function getActiveHostname() {
@@ -38,7 +68,7 @@ toggleBtn.addEventListener("click", async () => {
     : [...currentSettings.blockedSites, currentDomain];
 
   currentSettings = await saveSettings({ blockedSites: nextBlocked });
-  renderToggleButton(!isBlocked);
+  renderStatus(!isBlocked, false);
 });
 
 openOptionsBtn.addEventListener("click", () => {
@@ -52,18 +82,26 @@ openOptionsBtn.addEventListener("click", () => {
 async function init() {
   currentSettings = await getSettings();
   const theme = applyTheme(currentSettings.language);
-  langLabel.textContent = `${theme.name} · ${currentSettings.level}`;
+  langPill.textContent = theme.name.toUpperCase();
+  heroTagline.textContent = `A little ${theme.name} everywhere.`;
+
+  const photo = LANGUAGE_PHOTOS[currentSettings.language];
+  if (photo && heroPhoto) {
+    const url =
+      typeof chrome !== "undefined" && chrome.runtime?.getURL
+        ? chrome.runtime.getURL(`assets/${photo}`)
+        : `../assets/${photo}`;
+    heroPhoto.src = url;
+    heroPhoto.hidden = false;
+  }
 
   currentDomain = await getActiveHostname();
   if (!currentDomain) {
-    siteDomainEl.textContent = "Unavailable on this page";
-    toggleBtn.disabled = true;
+    renderStatus(false, true);
     return;
   }
 
-  siteDomainEl.textContent = currentDomain;
-  toggleBtn.disabled = false;
-  renderToggleButton(currentSettings.blockedSites.includes(currentDomain));
+  renderStatus(currentSettings.blockedSites.includes(currentDomain), false);
 }
 
 init();

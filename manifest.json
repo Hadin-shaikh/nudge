@@ -3,10 +3,21 @@
   "name": "Nudge",
   "version": "0.1.0",
   "description": "Calm, contextual language nudges as you browse.",
+  "icons": {
+    "16": "assets/icon-16.png",
+    "32": "assets/icon-32.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
+  },
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "identity"
   ],
+  "oauth2": {
+    "client_id": "598658403082-e25ol428a48p9jtm0fvlcdrj6domngn3.apps.googleusercontent.com",
+    "scopes": ["openid", "email", "profile"]
+  },
   "host_permissions": [
     "<all_urls>"
   ],
@@ -16,13 +27,23 @@
   "options_page": "options/index.html",
   "action": {
     "default_popup": "popup/index.html",
-    "default_title": "Nudge"
+    "default_title": "Nudge",
+    "default_icon": {
+      "16": "assets/icon-16.png",
+      "32": "assets/icon-32.png"
+    }
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
       "js": ["content.js"],
       "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/heritage/*.jpg", "assets/places/*.jpg"],
+      "matches": ["<all_urls>"]
     }
   ]
 }

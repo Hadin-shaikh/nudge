@@ -18,7 +18,6 @@ export const SPEECH_LANG_MAP = {
   hi: "hi-IN",
   ru: "ru-RU",
   tr: "tr-TR",
-  vi: "vi-VN",
   nl: "nl-NL",
 };
 

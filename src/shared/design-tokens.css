@@ -1,0 +1,138 @@
+/* Self-hosted fonts for MV3 compliance (no remote Google Fonts @import).
+   Fallback stack uses Georgia, serif and system-ui, -apple-system, sans-serif. */
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/dm-sans-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/fonts/dm-sans-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/dm-sans-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/dm-sans-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/assets/fonts/playfair-display-500.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/playfair-display-600.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/playfair-display-700.woff2") format("woff2");
+}
+
+:root {
+  --wine: #741f38;
+  --wine2: #8d304b;
+  --ink: #38232a;
+  --cream: #faf5ef;
+  --paper: #fffdf9;
+  --blush: #f5deda;
+  --pink: #efc9c9;
+  --gold: #c7a56a;
+  --muted: #8d7d7b;
+  --line: #eaded7;
+  --green: #597b68;
+  --shadow: 0 18px 55px rgba(78, 38, 48, 0.09);
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* Cultural accents (15 language themes) */
+.theme-japanese {
+  --theme1: #f4dfe0;
+  --theme2: #fbf1ec;
+}
+.theme-french {
+  --theme1: #e9e6f0;
+  --theme2: #f7f1f5;
+}
+.theme-german {
+  --theme1: #e4e9df;
+  --theme2: #f5f1e6;
+}
+.theme-italian {
+  --theme1: #f0e0d2;
+  --theme2: #f4ecd9;
+}
+.theme-spanish {
+  --theme1: #f4dfd4;
+  --theme2: #f8eee2;
+}
+.theme-korean {
+  --theme1: #f1e4df;
+  --theme2: #f6eee9;
+}
+.theme-chinese {
+  --theme1: #eee1dd;
+  --theme2: #f7eee8;
+}
+.theme-portuguese {
+  --theme1: #e0ece7;
+  --theme2: #f2eee5;
+}
+.theme-arabic {
+  --theme1: #e9e1d3;
+  --theme2: #f6eddf;
+}
+.theme-hindi {
+  --theme1: #f2e1d2;
+  --theme2: #f8eee1;
+}
+.theme-russian {
+  --theme1: #e0e8ef;
+  --theme2: #f1f3f4;
+}
+.theme-dutch {
+  --theme1: #f3e6df;
+  --theme2: #f8f0e8;
+}
+.theme-greek {
+  --theme1: #e0eaf0;
+  --theme2: #f5f1e9;
+}
+.theme-turkish {
+  --theme1: #eadde0;
+  --theme2: #f5ece7;
+}
+.theme-sanskrit {
+  --theme1: #eee2cf;
+  --theme2: #f7f0e4;
+}
