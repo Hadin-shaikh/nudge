@@ -214,10 +214,10 @@
     <!-- Main Dashboard Shell -->
     <div id="dashboard-shell" class="app-shell shell" hidden>
       <aside class="sidebar">
-        <div class="brand">
+        <button id="sidebar-home-btn" type="button" class="brand brand-home-btn" title="Back to Home">
           <img src="../assets/logo-hq.jpg" alt="" class="brand-logo" width="40" height="40" />
           <strong class="brand-wordmark">Nudge</strong>
-        </div>
+        </button>
 
         <nav class="side-nav nav" aria-label="Workspace sections">
           <button type="button" class="nav-btn active" data-tab="overview" title="Overview">
@@ -295,6 +295,7 @@
             <p id="dash-ja-bar" class="dash-greeting" lang="ja" hidden>こんにちは — 日本語を、自然に。</p>
           </div>
           <div class="topbar-actions">
+            <button id="dash-home-btn" type="button" class="secondary-btn compact-pill">Home</button>
             <span id="dash-active-pill" class="dash-status-text">Japanese · Beginner</span>
             <button id="dash-switch-lang-btn" type="button" class="secondary-btn compact-pill">Switch language</button>
             <span id="save-status" class="save-status" role="status" aria-live="polite">Saved</span>

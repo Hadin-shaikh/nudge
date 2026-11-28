@@ -37290,9 +37290,17 @@ function bindEvents() {
   if (navWorkspaceBtn) navWorkspaceBtn.addEventListener("click", () => enterDashboard("overview"));
   if (aboutStartBtn) aboutStartBtn.addEventListener("click", () => enterDashboard("overview"));
   if (demoOpenBtn) demoOpenBtn.addEventListener("click", () => enterDashboard("overview"));
-  if (navLoginBtn) navLoginBtn.addEventListener("click", () => openAccountTab("login"));
+  if (navLoginBtn) navLoginBtn.addEventListener("click", () => enterDashboard("overview"));
   if (navSignupBtn) navSignupBtn.addEventListener("click", () => openAccountTab("signup"));
   if (navUserPill) navUserPill.addEventListener("click", () => openAccountTab("login"));
+  const returnToLanding = () => {
+    showScreen("intro");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const sidebarHomeBtn = document.getElementById("sidebar-home-btn");
+  const dashHomeBtn = document.getElementById("dash-home-btn");
+  if (sidebarHomeBtn) sidebarHomeBtn.addEventListener("click", returnToLanding);
+  if (dashHomeBtn) dashHomeBtn.addEventListener("click", returnToLanding);
   if (watchDemoBtn) {
     watchDemoBtn.addEventListener("click", () => {
       const featuresEl = document.getElementById("features-section");
