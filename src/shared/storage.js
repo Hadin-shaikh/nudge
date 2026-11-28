@@ -6,6 +6,7 @@
 const STORAGE_KEY = "nudge_settings";
 const SAVED_CARDS_KEY = "nudge_saved_cards";
 const DAILY_COUNT_KEY = "nudge_daily_count";
+const PAUSED_UNTIL_KEY = "nudge_paused_until";
 
 export const LEVEL_LIMITS = {
   Beginner: { min: 1, max: 25, default: 10 },
@@ -196,4 +197,37 @@ export async function incrementDailyHighlightCount(delta) {
     // Ignore storage quota / private mode errors
   }
   return nextEntry.count;
+}
+
+export async function getPausedUntil(now = Date.now()) {
+  let rawValue = 0;
+  if (hasChromeLocal()) {
+    rawValue = await new Promise((resolve) => {
+      chrome.storage.local.get({ [PAUSED_UNTIL_KEY]: 0 }, (items) => {
+        resolve(Number(items?.[PAUSED_UNTIL_KEY]) || 0);
+      });
+    });
+  } else {
+    try {
+      rawValue = Number(globalThis.localStorage?.getItem(PAUSED_UNTIL_KEY) || 0) || 0;
+    } catch {
+      rawValue = 0;
+    }
+  }
+  return rawValue > now ? rawValue : 0;
+}
+
+export async function setPausedUntil(timestampMs) {
+  const value = Math.max(0, Number(timestampMs) || 0);
+  if (hasChromeLocal()) {
+    return new Promise((resolve) => {
+      chrome.storage.local.set({ [PAUSED_UNTIL_KEY]: value }, () => resolve(value));
+    });
+  }
+  try {
+    globalThis.localStorage?.setItem(PAUSED_UNTIL_KEY, String(value));
+  } catch {
+    // Ignore storage errors
+  }
+  return value;
 }

@@ -3,7 +3,13 @@ import "@fontsource/shippori-mincho/latin-700.css";
 import "./popup.css";
 
 import { LANGUAGE_PHOTOS, applyTheme } from "../shared/themes.js";
-import { getSettings, saveSettings, normalizeDomain } from "../shared/storage.js";
+import {
+  getSettings,
+  saveSettings,
+  normalizeDomain,
+  getPausedUntil,
+  setPausedUntil,
+} from "../shared/storage.js";
 
 const heroPhoto = document.getElementById("hero-photo");
 const langPill = document.getElementById("lang-pill");
@@ -13,18 +19,30 @@ const statusTitle = document.getElementById("status-title");
 const statusSub = document.getElementById("status-sub");
 const toggleBtn = document.getElementById("toggle-site-btn");
 const openOptionsBtn = document.getElementById("open-options-btn");
+const pauseHourBtn = document.getElementById("pause-hour-btn");
 const consentBanner = document.getElementById("consent-banner");
 const popupConsentAcceptBtn = document.getElementById("popup-consent-accept-btn");
 const popupConsentDetailsBtn = document.getElementById("popup-consent-details-btn");
 
 let currentDomain = "";
 let currentSettings = null;
+let pausedUntil = 0;
+
+function formatRemainingMinutes(untilMs) {
+  const mins = Math.max(1, Math.ceil((untilMs - Date.now()) / 60000));
+  return mins === 1 ? "1 min" : `${mins} min`;
+}
 
 function renderStatus(isBlocked, isUnavailable = false) {
   const hasConsent = Boolean(currentSettings?.consentGranted);
-  statusDot.classList.toggle("is-off", !isUnavailable && (isBlocked || !hasConsent));
+  const isGloballyPaused = pausedUntil > Date.now();
+  statusDot.classList.toggle("is-off", !isUnavailable && (isBlocked || !hasConsent || isGloballyPaused));
   statusDot.classList.toggle("is-unavailable", isUnavailable);
   if (consentBanner) consentBanner.hidden = hasConsent;
+  if (pauseHourBtn) {
+    pauseHourBtn.hidden = !hasConsent;
+    pauseHourBtn.textContent = isGloballyPaused ? "Resume now" : "Pause 1 hr";
+  }
 
   if (!hasConsent) {
     statusTitle.textContent = "Permission needed";
@@ -32,6 +50,15 @@ function renderStatus(isBlocked, isUnavailable = false) {
     toggleBtn.textContent = "Turn on";
     toggleBtn.disabled = true;
     toggleBtn.classList.remove("is-blocked");
+    return;
+  }
+
+  if (isGloballyPaused) {
+    statusTitle.textContent = "Paused for 1 hour";
+    statusSub.textContent = `Resumes in ${formatRemainingMinutes(pausedUntil)}`;
+    toggleBtn.textContent = "Resume";
+    toggleBtn.disabled = false;
+    toggleBtn.classList.add("is-blocked");
     return;
   }
 
@@ -75,6 +102,14 @@ async function getActiveHostname() {
 }
 
 toggleBtn.addEventListener("click", async () => {
+  if (pausedUntil > Date.now()) {
+    pausedUntil = await setPausedUntil(0);
+    renderStatus(
+      currentDomain ? currentSettings.blockedSites.includes(currentDomain) : false,
+      !currentDomain
+    );
+    return;
+  }
   if (!currentDomain || !currentSettings) return;
   const isBlocked = currentSettings.blockedSites.includes(currentDomain);
   const nextBlocked = isBlocked
@@ -113,8 +148,22 @@ if (popupConsentAcceptBtn) {
   });
 }
 
+if (pauseHourBtn) {
+  pauseHourBtn.addEventListener("click", async () => {
+    if (pausedUntil > Date.now()) {
+      pausedUntil = await setPausedUntil(0);
+    } else {
+      pausedUntil = await setPausedUntil(Date.now() + 60 * 60 * 1000);
+    }
+    renderStatus(
+      currentDomain ? currentSettings.blockedSites.includes(currentDomain) : false,
+      !currentDomain
+    );
+  });
+}
+
 async function init() {
-  currentSettings = await getSettings();
+  [currentSettings, pausedUntil] = await Promise.all([getSettings(), getPausedUntil()]);
   const theme = applyTheme(currentSettings.language);
   langPill.textContent = theme.name.toUpperCase();
   heroTagline.textContent = `A little ${theme.name} everywhere.`;

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, localDateKey, normalizeDomain } from "../src/shared/storage.js";
+import {
+  DEFAULT_SETTINGS,
+  getPausedUntil,
+  localDateKey,
+  normalizeDomain,
+  setPausedUntil,
+} from "../src/shared/storage.js";
 import { isEnglishText } from "../src/shared/languageDetect.js";
 import { parseAndValidateCards, stripMarkdownFences } from "../src/ai/index.js";
 import { makeCacheKey, sha256Hex } from "../src/background/index.js";
@@ -13,6 +19,20 @@ test("DEFAULT_SETTINGS gates scanning on explicit consent", () => {
 test("localDateKey formats local calendar date as YYYY-MM-DD", () => {
   const lateLocal = new Date(2026, 10, 28, 23, 59, 59);
   assert.equal(localDateKey(lateLocal), "2026-11-28");
+});
+
+test("getPausedUntil returns 0 when expired and future timestamp when active", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  const future = Date.now() + 60_000;
+  await setPausedUntil(future);
+  assert.equal(await getPausedUntil(future - 1000), future);
+  assert.equal(await getPausedUntil(future + 1000), 0);
+  await setPausedUntil(0);
+  assert.equal(await getPausedUntil(), 0);
 });
 
 test("normalizeDomain strips protocol, www, port, path, and trailing dots", () => {

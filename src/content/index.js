@@ -11,6 +11,7 @@ import {
   makeCardId,
   getDailyHighlightCount,
   incrementDailyHighlightCount,
+  getPausedUntil,
 } from "../shared/storage.js";
 
 if (!window.__nudgeContentLoaded) {
@@ -111,6 +112,7 @@ function isPrivatePage() {
 const currentDomain = normalizeDomain(window.location.hostname);
 
 let currentSettings = null;
+let pausedUntil = 0;
 let savedIds = new Set();
 let cardsById = new Map();
 let markCounter = 0;
@@ -781,7 +783,12 @@ async function handleSelectionTranslate() {
 }
 
 function checkTextSelection() {
-  if (!currentSettings?.consentGranted || isPrivatePage() || (currentDomain && currentSettings?.blockedSites?.includes(currentDomain))) {
+  if (
+    !currentSettings?.consentGranted ||
+    pausedUntil > Date.now() ||
+    isPrivatePage() ||
+    (currentDomain && currentSettings?.blockedSites?.includes(currentDomain))
+  ) {
     if (selectionBtn) selectionBtn.hidden = true;
     pendingSelection = null;
     return;
@@ -1056,9 +1063,9 @@ async function scanPage(force = false) {
     pendingRescanForce = pendingRescanForce || force;
     return;
   }
-  currentSettings = await getSettings();
+  [currentSettings, pausedUntil] = await Promise.all([getSettings(), getPausedUntil()]);
 
-  if (!currentSettings.consentGranted) {
+  if (!currentSettings.consentGranted || pausedUntil > Date.now()) {
     clearHighlights();
     if (selectionBtn) selectionBtn.hidden = true;
     return;
@@ -1202,6 +1209,16 @@ function scheduleRescan(force = false) {
 }
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes.nudge_paused_until) {
+    pausedUntil = Number(changes.nudge_paused_until.newValue) || 0;
+    if (pausedUntil > Date.now()) {
+      clearHighlights();
+      if (selectionBtn) selectionBtn.hidden = true;
+    } else {
+      scheduleRescan(true);
+    }
+    return;
+  }
   if (areaName !== "sync") return;
 
   const prevBlocked = currentSettings?.blockedSites || [];
@@ -1292,11 +1309,16 @@ document.addEventListener("keydown", (event) => {
 });
 
 async function init() {
-  const [settings, saved] = await Promise.all([getSettings(), getSavedCards()]);
+  const [settings, saved, pauseTs] = await Promise.all([
+    getSettings(),
+    getSavedCards(),
+    getPausedUntil(),
+  ]);
   currentSettings = settings;
+  pausedUntil = pauseTs;
   savedIds = new Set(saved.map((item) => item.id));
 
-  if (!currentSettings.consentGranted) {
+  if (!currentSettings.consentGranted || pausedUntil > Date.now()) {
     clearHighlights();
     return;
   }
