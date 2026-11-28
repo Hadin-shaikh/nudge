@@ -421,20 +421,32 @@ function ensureShadowHost() {
     .nudge-selection-btn {
       position: fixed;
       z-index: 2147483647;
-      border: 1px solid rgba(58, 32, 40, 0.16);
-      border-radius: 999px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
       background: var(--accent);
       color: #ffffff;
-      font-family: inherit;
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 5px 12px;
+      font-family: "Noto Sans SC", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(58, 32, 40, 0.22);
-      transition: transform 140ms var(--ease-out), background-color 150ms var(--ease-out);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      transition: transform 140ms ease, background-color 150ms var(--ease-out);
+    }
+    .nudge-selection-btn[hidden] {
+      display: none;
+    }
+    .nudge-selection-btn:hover {
+      transform: translateY(-1px) scale(1.06);
     }
     .nudge-selection-btn:active {
-      transform: scale(0.97);
+      transform: scale(0.95);
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -471,7 +483,9 @@ function ensureShadowHost() {
   selectionBtn = document.createElement("button");
   selectionBtn.type = "button";
   selectionBtn.className = "nudge-selection-btn";
-  selectionBtn.textContent = "Translate with Nudge";
+  selectionBtn.textContent = "文";
+  selectionBtn.title = "Translate with Nudge";
+  selectionBtn.setAttribute("aria-label", "Translate with Nudge");
   selectionBtn.hidden = true;
   selectionBtn.addEventListener("mousedown", (e) => {
     e.preventDefault();
@@ -831,7 +845,7 @@ async function handleSelectionTranslate() {
   pendingSelection = null;
   selectionBtn.hidden = true;
   selectionBtn.disabled = false;
-  selectionBtn.textContent = "Translate with Nudge";
+  selectionBtn.textContent = "文";
   await translateAndShowSelection(phrase, context, rect);
 }
 
@@ -867,8 +881,8 @@ function checkTextSelection() {
   const anchorText = range.startContainer?.textContent || "";
   ensureShadowHost();
   pendingSelection = { phrase: text, context: anchorText.slice(0, 220), rect };
-  selectionBtn.style.left = `${Math.max(12, Math.min(window.innerWidth - 160, rect.left))}px`;
-  selectionBtn.style.top = `${Math.max(12, rect.top - 36)}px`;
+  selectionBtn.style.left = `${Math.max(12, Math.min(window.innerWidth - 46, rect.left))}px`;
+  selectionBtn.style.top = `${Math.max(12, rect.top - 42)}px`;
   selectionBtn.hidden = false;
 }
 
