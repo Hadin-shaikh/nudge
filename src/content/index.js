@@ -687,6 +687,15 @@ function openCardForData(card, rect, markEl = null) {
     }
   });
 
+  if (typeof card.onRetry === "function") {
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "nudge-btn secondary";
+    retryBtn.textContent = "Retry";
+    retryBtn.addEventListener("click", () => card.onRetry());
+    btnGroup.appendChild(retryBtn);
+  }
+
   btnGroup.append(saveBtn, explainBtn);
 
   const blockLink = document.createElement("button");
@@ -713,40 +722,7 @@ function openCardForData(card, rect, markEl = null) {
   });
 }
 
-async function quickFallbackTranslate(phrase, languageId) {
-  const targetCode = languageId === "zh" ? "zh-CN" : languageId === "pt" ? "pt-PT" : languageId || "ja";
-  const url = new URL("https://translate.googleapis.com/translate_a/single");
-  url.searchParams.set("client", "gtx");
-  url.searchParams.set("sl", "en");
-  url.searchParams.set("tl", targetCode);
-  url.searchParams.set("dt", "t");
-  url.searchParams.set("q", phrase);
-  const resp = await fetch(url.toString(), { headers: { Accept: "application/json" } });
-  if (!resp.ok) throw new Error("Translation service is unavailable.");
-  const data = await resp.json();
-  const translated = Array.isArray(data?.[0])
-    ? data[0].map((p) => (Array.isArray(p) ? p[0] : "")).filter(Boolean).join("")
-    : "";
-  if (!translated) throw new Error("No translation found.");
-  return {
-    phrase,
-    translation: translated,
-    why: "Direct selection translation.",
-    rule: "",
-    example: "",
-    exampleTranslation: "",
-    source: "Cloud",
-  };
-}
-
-async function handleSelectionTranslate() {
-  if (!pendingSelection || !selectionBtn) return;
-  const { phrase, context, rect } = pendingSelection;
-  pendingSelection = null;
-  selectionBtn.hidden = true;
-  selectionBtn.disabled = false;
-  selectionBtn.textContent = "Translate with Nudge";
-
+async function translateAndShowSelection(phrase, context, rect) {
   openCardForData(
     {
       phrase,
@@ -763,42 +739,45 @@ async function handleSelectionTranslate() {
 
   let settings = currentSettings || { language: "ja", level: "Beginner" };
   try {
-    if (chrome.runtime?.id) {
-      settings = currentSettings || (await getSettings());
-      currentSettings = settings;
-      const response = await sendRuntimeMessage({
-        type: "TRANSLATE_SELECTION",
-        phrase,
-        context,
-        settings,
-      });
-      if (response?.ok && response.card) {
-        openCardForData(response.card, rect, null);
-        return;
-      }
+    settings = currentSettings || (await getSettings());
+    currentSettings = settings;
+    const response = await sendRuntimeMessage({
+      type: "TRANSLATE_SELECTION",
+      phrase,
+      context,
+      settings,
+    });
+    if (response?.ok && response.card) {
+      openCardForData(response.card, rect, null);
+      return;
     }
-  } catch {
-    // Extension context invalidated or worker sleeping — fall through to direct translation
-  }
-
-  try {
-    const fallbackCard = await quickFallbackTranslate(phrase, settings.language);
-    openCardForData(fallbackCard, rect, null);
-  } catch {
+    throw new Error(response?.error || "Translation service unavailable.");
+  } catch (err) {
     openCardForData(
       {
         phrase,
         translation: "Translation unavailable",
-        why: "Could not reach translation service. Refresh the tab or check your connection.",
+        why: err?.message || "Could not reach Firebase AI translation. Check your connection or App Check.",
         rule: "",
         example: "",
         exampleTranslation: "",
         source: "Cloud",
+        onRetry: () => translateAndShowSelection(phrase, context, rect),
       },
       rect,
       null
     );
   }
+}
+
+async function handleSelectionTranslate() {
+  if (!pendingSelection || !selectionBtn) return;
+  const { phrase, context, rect } = pendingSelection;
+  pendingSelection = null;
+  selectionBtn.hidden = true;
+  selectionBtn.disabled = false;
+  selectionBtn.textContent = "Translate with Nudge";
+  await translateAndShowSelection(phrase, context, rect);
 }
 
 function checkTextSelection() {

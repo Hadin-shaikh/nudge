@@ -538,12 +538,16 @@
               <button id="test-check-btn" type="button" class="cta-btn compact">Check my writing</button>
               <button id="test-clear-btn" type="button" class="secondary-btn">Clear</button>
             </div>
-            <p id="test-error" class="error-text" hidden></p>
+            <div class="test-error-row">
+              <p id="test-error" class="error-text" hidden></p>
+              <button id="test-retry-btn" type="button" class="secondary-btn compact-pill" hidden>Retry</button>
+            </div>
 
             <div id="test-result" class="test-result" hidden>
               <div class="test-score-row">
                 <span class="test-score-label">Accuracy</span>
                 <strong id="test-accuracy" class="test-accuracy">0%</strong>
+                <span id="test-source-badge" class="test-source-badge" hidden>Cloud</span>
               </div>
               <div class="test-corrected-box">
                 <span id="test-corrected-label" class="field-label">Natural translation</span>

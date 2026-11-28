@@ -28,6 +28,8 @@ const firebaseConfig = {
   measurementId: "G-TJ814XS3HF",
 };
 
+export const CLOUD_MODEL_NAME = "gemini-3.5-flash-lite";
+
 let appInstance = null;
 let aiInstance = null;
 let hybridModelInstance = null;
@@ -103,13 +105,13 @@ export function getModels() {
   if (!hybridModelInstance) {
     hybridModelInstance = getGenerativeModel(aiInstance, {
       mode: InferenceMode.PREFER_ON_DEVICE,
-      inCloudParams: { model: "gemini-3.5-flash-lite" },
+      inCloudParams: { model: CLOUD_MODEL_NAME },
     });
   }
   if (!cloudModelInstance) {
     cloudModelInstance = getGenerativeModel(aiInstance, {
       mode: InferenceMode.ONLY_IN_CLOUD,
-      inCloudParams: { model: "gemini-3.5-flash-lite" },
+      inCloudParams: { model: CLOUD_MODEL_NAME },
     });
   }
   return { hybridModel: hybridModelInstance, cloudModel: cloudModelInstance };

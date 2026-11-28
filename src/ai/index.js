@@ -178,7 +178,6 @@ export async function getCards(text, settings = {}) {
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: {
             maxOutputTokens,
-            temperature: 0.2,
             responseMimeType: "application/json",
           },
         }),
@@ -204,7 +203,7 @@ export async function getCards(text, settings = {}) {
     3500
   );
   const source =
-    res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-Device" : "Cloud";
+    res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
   return parseAndValidateCards(res.response.text(), text, source);
 }
 
@@ -212,7 +211,7 @@ export async function getCards(text, settings = {}) {
  * Explain a card in 3-4 sentences using Cloud Gemini, with On-Device fallback.
  * @param {{ phrase: string, translation?: string, rule?: string }} card
  * @param {Record<string, any>} [settings]
- * @returns {Promise<{ text: string, source: "Cloud" | "On-Device" }>}
+ * @returns {Promise<{ text: string, source: "Cloud" | "On-device" }>}
  */
 export async function explainCard(card, settings = {}) {
   await ensureAppCheck();
@@ -229,7 +228,6 @@ export async function explainCard(card, settings = {}) {
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: {
         maxOutputTokens: 180,
-        temperature: 0.2,
       },
     });
     return {
@@ -243,7 +241,7 @@ export async function explainCard(card, settings = {}) {
       generationConfig: { maxOutputTokens: 180, temperature: 0.2 },
     });
     const source =
-      res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-Device" : "Cloud";
+      res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
     return {
       text: res.response.text().trim(),
       source,
@@ -308,49 +306,22 @@ Return a single JSON object ONLY:
       4000
     );
     const source =
-      res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-Device" : "Cloud";
+      res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
     return parseObj(res.response.text(), source);
   } catch {
-    try {
-      await withTimeout(ensureAppCheck(), 2000);
-      const { cloudModel } = getModels();
-      const cloudRes = await withTimeout(
-        cloudModel.generateContent({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            maxOutputTokens: 200,
-            temperature: 0.2,
-            responseMimeType: "application/json",
-          },
-        }),
-        4000
-      );
-      return parseObj(cloudRes.response.text(), "Cloud");
-    } catch {
-      const targetCode = settings?.language === "zh" ? "zh-CN" : settings?.language === "pt" ? "pt-PT" : settings?.language || "ja";
-      const url = new URL("https://translate.googleapis.com/translate_a/single");
-      url.searchParams.set("client", "gtx");
-      url.searchParams.set("sl", "en");
-      url.searchParams.set("tl", targetCode);
-      url.searchParams.set("dt", "t");
-      url.searchParams.set("q", cleanPhrase);
-      const resp = await fetch(url.toString(), { headers: { Accept: "application/json" } });
-      if (!resp.ok) throw new Error("Translation service is unavailable.");
-      const data = await resp.json();
-      const translated = Array.isArray(data?.[0])
-        ? data[0].map((p) => (Array.isArray(p) ? p[0] : "")).filter(Boolean).join("")
-        : "";
-      if (!translated) throw new Error("No translation found.");
-      return {
-        phrase: cleanPhrase,
-        translation: translated,
-        why: "Quick translation fallback.",
-        rule: "Click Explain more for full grammar notes.",
-        example: translated,
-        exampleTranslation: cleanPhrase,
-        source: "Cloud",
-      };
-    }
+    await withTimeout(ensureAppCheck(), 2000);
+    const { cloudModel } = getModels();
+    const cloudRes = await withTimeout(
+      cloudModel.generateContent({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          maxOutputTokens: 200,
+          responseMimeType: "application/json",
+        },
+      }),
+      4500
+    );
+    return parseObj(cloudRes.response.text(), "Cloud");
   }
 }
 
@@ -465,7 +436,6 @@ ${mode === "reply"
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           maxOutputTokens: 180,
-          temperature: 0.55,
           responseMimeType: "application/json",
         },
       }),
@@ -663,7 +633,6 @@ Return valid JSON ONLY:
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           maxOutputTokens: 700,
-          temperature: 0.2,
           responseMimeType: "application/json",
         },
       }),
@@ -691,7 +660,7 @@ Return valid JSON ONLY:
       5000
     );
     const source =
-      res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-Device" : "Cloud";
+      res.response.inferenceSource === InferenceSource.ON_DEVICE ? "On-device" : "Cloud";
     return parseEval(res.response.text(), source);
   }
 }

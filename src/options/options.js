@@ -1184,6 +1184,10 @@ function bindEvents() {
 
   testCheckBtn.addEventListener("click", async () => {
     testError.hidden = true;
+    const retryBtn = document.getElementById("test-retry-btn");
+    const sourceBadge = document.getElementById("test-source-badge");
+    if (retryBtn) retryBtn.hidden = true;
+    if (sourceBadge) sourceBadge.hidden = true;
     const answer = testAnswerInput.value.trim();
     if (!answer) {
       testError.textContent = "Write a sentence or translation first.";
@@ -1212,6 +1216,10 @@ function bindEvents() {
       });
       if (!res?.ok) throw new Error(res?.error || "Could not evaluate answer.");
       testAccuracy.textContent = `${res.accuracy}%`;
+      if (sourceBadge) {
+        sourceBadge.textContent = res.source === "On-device" ? "On-device" : "Cloud";
+        sourceBadge.hidden = false;
+      }
       if (testCorrectedLabel) {
         testCorrectedLabel.textContent =
           activeTestMode === "reply" ? "Natural reply" : "Natural translation";
@@ -1300,6 +1308,10 @@ function bindEvents() {
       testResult.hidden = true;
       testError.textContent = err?.message || "Could not evaluate answer.";
       testError.hidden = false;
+      if (retryBtn) {
+        retryBtn.hidden = false;
+        retryBtn.onclick = () => testCheckBtn.click();
+      }
     } finally {
       testCheckBtn.disabled = false;
       testCheckBtn.textContent = "Check my writing";
