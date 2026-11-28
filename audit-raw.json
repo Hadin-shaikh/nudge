@@ -3,7 +3,8 @@
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
       "C:\\Users\\Hadin\\Downloads\\nudge1\\node_modules\\@playwright\\test\\cli.js",
-      "test"
+      "test",
+      "audit/verify-screens.spec.mjs"
     ],
     "configFile": "C:\\Users\\Hadin\\Downloads\\nudge1\\playwright.config.mjs",
     "rootDir": "C:/Users/Hadin/Downloads/nudge1/tests/e2e",
@@ -16,18 +17,14 @@
     "grep": {},
     "grepInvert": null,
     "maxFailures": 0,
-    "metadata": {
-      "actualWorkers": 1
-    },
+    "metadata": {},
     "preserveOutput": "always",
     "projects": [
       {
         "outputDir": "C:/Users/Hadin/Downloads/nudge1/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
+        "metadata": {},
         "id": "",
         "name": "",
         "testDir": "C:/Users/Hadin/Downloads/nudge1/tests/e2e",
@@ -45,9 +42,7 @@
         "outputDir": "C:\\Users\\Hadin\\Downloads\\nudge1\\test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
+        "metadata": {},
         "name": "",
         "testDir": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e",
         "snapshotDir": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e",
@@ -85,390 +80,19 @@
     "workers": 1,
     "webServer": null
   },
-  "suites": [
+  "suites": [],
+  "errors": [
     {
-      "title": "nudge-full.spec.mjs",
-      "file": "nudge-full.spec.mjs",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "Nudge Unbiased Full E2E Audit",
-          "file": "nudge-full.spec.mjs",
-          "line": 5,
-          "column": 6,
-          "specs": [
-            {
-              "title": "A. Service Worker, Manifest & Storage Health",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 2964,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:05:24.820Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-e21db64b0ba48d5848eb",
-              "file": "nudge-full.spec.mjs",
-              "line": 6,
-              "column": 3
-            },
-            {
-              "title": "B. Landing Page UI, Nav Routing, Quick-Select & Interactive Preview",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 1623,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:05:27.809Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-a15471f78be5a2841ecf",
-              "file": "nudge-full.spec.mjs",
-              "line": 31,
-              "column": 3
-            },
-            {
-              "title": "C. Content Script Webpage Highlighting, Hover Card & Site Blocking",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 21078,
-                      "error": {
-                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('mark[data-nudge-mark=\"true\"]').first()\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('mark[data-nudge-mark=\"true\"]').first() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('mark[data-nudge-mark=\"true\"]').first()\u001b[22m\n",
-                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('mark[data-nudge-mark=\"true\"]').first()\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('mark[data-nudge-mark=\"true\"]').first() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('mark[data-nudge-mark=\"true\"]').first()\u001b[22m\n\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:91:29",
-                        "location": {
-                          "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                          "column": 29,
-                          "line": 91
-                        },
-                        "snippet": " \u001b[90m 89 |\u001b[39m\n \u001b[90m 90 |\u001b[39m     \u001b[36mconst\u001b[39m firstMark \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'mark[data-nudge-mark=\"true\"]'\u001b[39m)\u001b[33m.\u001b[39mfirst()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 91 |\u001b[39m     \u001b[36mawait\u001b[39m expect(firstMark)\u001b[33m.\u001b[39mtoBeVisible({ timeout\u001b[33m:\u001b[39m \u001b[35m20_000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                             \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 92 |\u001b[39m     recordLatency(\u001b[32m\"page_highlight\"\u001b[39m\u001b[33m,\u001b[39m performance\u001b[33m.\u001b[39mnow() \u001b[33m-\u001b[39m t0)\u001b[33m;\u001b[39m\n \u001b[90m 93 |\u001b[39m\n \u001b[90m 94 |\u001b[39m     \u001b[36mawait\u001b[39m firstMark\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                            "column": 29,
-                            "line": 91
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: locator('mark[data-nudge-mark=\"true\"]').first()\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" locator('mark[data-nudge-mark=\"true\"]').first() with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('mark[data-nudge-mark=\"true\"]').first()\u001b[22m\n\n\n  89 |\n  90 |     const firstMark = page.locator('mark[data-nudge-mark=\"true\"]').first();\n> 91 |     await expect(firstMark).toBeVisible({ timeout: 20_000 });\n     |                             ^\n  92 |     recordLatency(\"page_highlight\", performance.now() - t0);\n  93 |\n  94 |     await firstMark.click();\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:91:29"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:05:29.441Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Hadin\\Downloads\\nudge1\\test-results\\nudge-full-Nudge-Unbiased--cda6e-ng-Hover-Card-Site-Blocking\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                        "column": 29,
-                        "line": 91
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-c3b77225b016568a04eb",
-              "file": "nudge-full.spec.mjs",
-              "line": 66,
-              "column": 3
-            },
-            {
-              "title": "D. Text-Selection Translation Hover Card",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 2030,
-                      "error": {
-                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: not \u001b[32m\"unavailable\"\u001b[39m\nReceived string:        \u001b[31m\"Translation \u001b[7munavailable\u001b[27m\"\u001b[39m",
-                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: not \u001b[32m\"unavailable\"\u001b[39m\nReceived string:        \u001b[31m\"Translation \u001b[7munavailable\u001b[27m\"\u001b[39m\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:189:33",
-                        "location": {
-                          "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                          "column": 33,
-                          "line": 189
-                        },
-                        "snippet": " \u001b[90m 187 |\u001b[39m     })\u001b[33m;\u001b[39m\n \u001b[90m 188 |\u001b[39m     expect(translationText\u001b[33m.\u001b[39mlength)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 189 |\u001b[39m     expect(translationText)\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoContain(\u001b[32m\"unavailable\"\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 190 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 191 |\u001b[39m\n \u001b[90m 192 |\u001b[39m   test(\u001b[32m\"E. Difficulty Levels Differentiation (Beginner vs Advanced)\"\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ extContext }) \u001b[33m=>\u001b[39m {"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                            "column": 33,
-                            "line": 189
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected substring: not \u001b[32m\"unavailable\"\u001b[39m\nReceived string:        \u001b[31m\"Translation \u001b[7munavailable\u001b[27m\"\u001b[39m\n\n  187 |     });\n  188 |     expect(translationText.length).toBeGreaterThan(0);\n> 189 |     expect(translationText).not.toContain(\"unavailable\");\n      |                                 ^\n  190 |   });\n  191 |\n  192 |   test(\"E. Difficulty Levels Differentiation (Beginner vs Advanced)\", async ({ extContext }) => {\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:189:33"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:05:50.918Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Hadin\\Downloads\\nudge1\\test-results\\nudge-full-Nudge-Unbiased--e1923-tion-Translation-Hover-Card\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                        "column": 33,
-                        "line": 189
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-8f23a3b56252646ba17f",
-              "file": "nudge-full.spec.mjs",
-              "line": 125,
-              "column": 3
-            },
-            {
-              "title": "E. Difficulty Levels Differentiation (Beginner vs Advanced)",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 1073,
-                      "error": {
-                        "message": "Error: Beginner error: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/nudge-f80fa/models/gemini-3.5-flash-lite:generateContent: Failed to fetch (AI/error)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m",
-                        "stack": "Error: Beginner error: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/nudge-f80fa/models/gemini-3.5-flash-lite:generateContent: Failed to fetch (AI/error)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:220:59",
-                        "location": {
-                          "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                          "column": 59,
-                          "line": 220
-                        },
-                        "snippet": " \u001b[90m 218 |\u001b[39m     recordLatency(\u001b[32m\"get_cards_advanced\"\u001b[39m\u001b[33m,\u001b[39m performance\u001b[33m.\u001b[39mnow() \u001b[33m-\u001b[39m t1)\u001b[33m;\u001b[39m\n \u001b[90m 219 |\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 220 |\u001b[39m     expect(resBeg\u001b[33m.\u001b[39mok\u001b[33m,\u001b[39m \u001b[32m`Beginner error: ${resBeg?.error}`\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[36mtrue\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 221 |\u001b[39m     expect(resAdv\u001b[33m.\u001b[39mok\u001b[33m,\u001b[39m \u001b[32m`Advanced error: ${resAdv?.error}`\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[36mtrue\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 222 |\u001b[39m     expect(resBeg\u001b[33m.\u001b[39mcards\u001b[33m.\u001b[39mlength)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 223 |\u001b[39m     expect(resAdv\u001b[33m.\u001b[39mcards\u001b[33m.\u001b[39mlength)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\u001b[33m;\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                            "column": 59,
-                            "line": 220
-                          },
-                          "message": "Error: Beginner error: AI: Error fetching from https://firebasevertexai.googleapis.com/v1beta/projects/nudge-f80fa/models/gemini-3.5-flash-lite:generateContent: Failed to fetch (AI/error)\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32mtrue\u001b[39m\nReceived: \u001b[31mfalse\u001b[39m\n\n  218 |     recordLatency(\"get_cards_advanced\", performance.now() - t1);\n  219 |\n> 220 |     expect(resBeg.ok, `Beginner error: ${resBeg?.error}`).toBe(true);\n      |                                                           ^\n  221 |     expect(resAdv.ok, `Advanced error: ${resAdv?.error}`).toBe(true);\n  222 |     expect(resBeg.cards.length).toBeGreaterThan(0);\n  223 |     expect(resAdv.cards.length).toBeGreaterThan(0);\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:220:59"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:05:53.378Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Hadin\\Downloads\\nudge1\\test-results\\nudge-full-Nudge-Unbiased--50c8f-ation-Beginner-vs-Advanced-\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                        "column": 59,
-                        "line": 220
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-fa90fce0b64050d2178c",
-              "file": "nudge-full.spec.mjs",
-              "line": 192,
-              "column": 3
-            },
-            {
-              "title": "F. Practice Test Modes, Strict Accuracy Rubric, Save Fix & Persistence",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 21851,
-                      "error": {
-                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#test-accuracy')\nExpected: not \u001b[32m\"…\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7m…\u001b[27m\"\u001b[39m\nTimeout:  20000ms\n\nCall log:\n\u001b[2m  - Expect \"not toHaveText\" locator('#test-accuracy') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('#test-accuracy')\u001b[22m\n\u001b[2m    43 × locator resolved to <strong id=\"test-accuracy\" class=\"test-accuracy\">…</strong>\u001b[22m\n\u001b[2m       - unexpected value \"…\"\u001b[22m\n",
-                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#test-accuracy')\nExpected: not \u001b[32m\"…\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7m…\u001b[27m\"\u001b[39m\nTimeout:  20000ms\n\nCall log:\n\u001b[2m  - Expect \"not toHaveText\" locator('#test-accuracy') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('#test-accuracy')\u001b[22m\n\u001b[2m    43 × locator resolved to <strong id=\"test-accuracy\" class=\"test-accuracy\">…</strong>\u001b[22m\n\u001b[2m       - unexpected value \"…\"\u001b[22m\n\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:274:54",
-                        "location": {
-                          "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                          "column": 54,
-                          "line": 274
-                        },
-                        "snippet": " \u001b[90m 272 |\u001b[39m     \u001b[36mconst\u001b[39m tEval1 \u001b[33m=\u001b[39m performance\u001b[33m.\u001b[39mnow()\u001b[33m;\u001b[39m\n \u001b[90m 273 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m\"#test-check-btn\"\u001b[39m)\u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 274 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m\"#test-accuracy\"\u001b[39m))\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoHaveText(\u001b[32m\"…\"\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m20_000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 275 |\u001b[39m     recordLatency(\u001b[32m\"evaluate_test_wrong_lang\"\u001b[39m\u001b[33m,\u001b[39m performance\u001b[33m.\u001b[39mnow() \u001b[33m-\u001b[39m tEval1)\u001b[33m;\u001b[39m\n \u001b[90m 276 |\u001b[39m\n \u001b[90m 277 |\u001b[39m     \u001b[36mconst\u001b[39m acc1 \u001b[33m=\u001b[39m parseInt((\u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m\"#test-accuracy\"\u001b[39m)\u001b[33m.\u001b[39mtextContent()) \u001b[33m||\u001b[39m \u001b[32m\"999\"\u001b[39m\u001b[33m,\u001b[39m \u001b[35m10\u001b[39m)\u001b[33m;\u001b[39m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                            "column": 54,
-                            "line": 274
-                          },
-                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).not.\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#test-accuracy')\nExpected: not \u001b[32m\"…\"\u001b[39m\nReceived: \u001b[31m\"\u001b[7m…\u001b[27m\"\u001b[39m\nTimeout:  20000ms\n\nCall log:\n\u001b[2m  - Expect \"not toHaveText\" locator('#test-accuracy') with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for locator('#test-accuracy')\u001b[22m\n\u001b[2m    43 × locator resolved to <strong id=\"test-accuracy\" class=\"test-accuracy\">…</strong>\u001b[22m\n\u001b[2m       - unexpected value \"…\"\u001b[22m\n\n\n  272 |     const tEval1 = performance.now();\n  273 |     await page.locator(\"#test-check-btn\").click();\n> 274 |     await expect(page.locator(\"#test-accuracy\")).not.toHaveText(\"…\", { timeout: 20_000 });\n      |                                                      ^\n  275 |     recordLatency(\"evaluate_test_wrong_lang\", performance.now() - tEval1);\n  276 |\n  277 |     const acc1 = parseInt((await page.locator(\"#test-accuracy\").textContent()) || \"999\", 10);\n    at C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs:274:54"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:05:54.849Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "C:\\Users\\Hadin\\Downloads\\nudge1\\test-results\\nudge-full-Nudge-Unbiased--d86e9-Rubric-Save-Fix-Persistence\\error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "C:\\Users\\Hadin\\Downloads\\nudge1\\tests\\e2e\\nudge-full.spec.mjs",
-                        "column": 54,
-                        "line": 274
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-a45f9cdd25dcec000d24",
-              "file": "nudge-full.spec.mjs",
-              "line": 231,
-              "column": 3
-            },
-            {
-              "title": "G. Popup, Preferences & Account UI Render Health",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 60000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 4,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 1508,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-11-28T12:06:17.102Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "21587e5f6ce6661cc83e-be82f8384c58a838c0b5",
-              "file": "nudge-full.spec.mjs",
-              "line": 324,
-              "column": 3
-            }
-          ]
-        }
-      ]
+      "message": "Error: No tests found.\nMake sure that arguments are regular expressions matching test files.\nYou may need to escape symbols like \"$\" or \"*\" and quote the arguments.",
+      "stack": "Error: No tests found.\nMake sure that arguments are regular expressions matching test files.\nYou may need to escape symbols like \"$\" or \"*\" and quote the arguments."
     }
   ],
-  "errors": [],
   "stats": {
-    "startTime": "2026-11-28T12:05:24.419Z",
-    "duration": 54232.519,
-    "expected": 3,
+    "startTime": "2026-11-28T13:17:40.818Z",
+    "duration": 25.822000000000003,
+    "expected": 0,
     "skipped": 0,
-    "unexpected": 4,
+    "unexpected": 0,
     "flaky": 0
   }
 }

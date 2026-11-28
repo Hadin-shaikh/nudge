@@ -63,23 +63,12 @@ await Promise.all([
     loader: { ".woff2": "file", ".woff": "file" },
     external: ["../assets/*"],
   }),
-  build({
-    entryPoints: [resolve(root, "src/dashboard/dashboard.js")],
-    outfile: resolve(dist, "dashboard.js"),
-    bundle: true,
-    format: "esm",
-    platform: "browser",
-    target: "chrome120",
-    loader: { ".woff2": "file", ".woff": "file" },
-    external: ["/assets/*", "../assets/*", "assets/*"],
-  }),
 ]);
 
 cpSync(resolve(root, "manifest.json"), resolve(dist, "manifest.json"));
 cpSync(resolve(root, "src/assets"), resolve(dist, "assets"), { recursive: true });
 cpSync(resolve(root, "src/options/index.html"), resolve(dist, "options/index.html"));
 cpSync(resolve(root, "src/popup/index.html"), resolve(dist, "popup/index.html"));
-cpSync(resolve(root, "src/dashboard/dashboard.html"), resolve(dist, "dashboard.html"));
 
 if (isRelease) {
   const secretsPath = resolve(root, "src/ai/local-secrets.js");

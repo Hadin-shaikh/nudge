@@ -1,5 +1,5 @@
-import "@fontsource/shippori-mincho/400.css";
-import "@fontsource/shippori-mincho/700.css";
+import "@fontsource/shippori-mincho/latin-400.css";
+import "@fontsource/shippori-mincho/latin-700.css";
 import "./popup.css";
 
 import { LANGUAGE_PHOTOS, applyTheme } from "../shared/themes.js";
