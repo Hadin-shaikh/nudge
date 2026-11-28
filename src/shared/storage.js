@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS = {
   highlightsPerPage: 10,
   maxPerDay: 200,
   blockedSites: [],
+  consentGranted: false,
+  consentStatus: "unset",
 };
 
 export function normalizeDomain(rawInput) {

@@ -487,6 +487,22 @@
                 <button id="save-settings-btn" type="button" class="cta-btn compact">Save settings</button>
               </div>
             </section>
+
+            <section class="panel-card span-two" id="consent-settings-card">
+              <div class="panel-head">
+                <h2 class="panel-title">Page reading &amp; AI privacy</h2>
+                <p class="panel-desc">
+                  Nudge reads short visible English snippets (up to ~1,400 characters) on non-private pages to suggest vocabulary.
+                  Private, banking, password, and blocked pages are skipped. Snippets run on-device when Chrome's built-in AI is
+                  available, or via Google Gemini (Firebase AI Logic) otherwise. Settings and saved words stay in Chrome storage
+                  (and your signed-in account if you choose Sync).
+                </p>
+              </div>
+              <div class="consent-pref-row">
+                <span id="consent-status-badge" class="test-source-badge">Disabled</span>
+                <button id="consent-toggle-btn" type="button" class="secondary-btn compact-pill">Enable page reading</button>
+              </div>
+            </section>
           </div>
         </section>
 
@@ -610,6 +626,25 @@
           </section>
         </section>
       </main>
+    </div>
+
+    <div id="consent-modal" class="consent-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="consent-modal-title" hidden>
+      <div class="consent-modal-card">
+        <p class="hero-kicker">PRIVACY &amp; CONSENT</p>
+        <h2 id="consent-modal-title" class="panel-title">Before Nudge reads webpages</h2>
+        <p class="panel-desc">
+          To highlight words while you browse, Nudge needs your permission to read short visible English snippets (up to ~1,400 characters) on public webpages.
+        </p>
+        <ul class="consent-list">
+          <li><strong>What is read:</strong> Visible English paragraphs on non-private pages. Banking, login, password fields, localhost, and sites you block are skipped.</li>
+          <li><strong>Where it goes:</strong> Processed on-device with Chrome's built-in AI when supported, or sent to Google Gemini via Firebase AI Logic when cloud inference is needed.</li>
+          <li><strong>What is stored:</strong> Your preferences, saved words, and daily count are stored locally in Chrome (and synced only if you sign in).</li>
+        </ul>
+        <div class="consent-modal-actions">
+          <button id="consent-accept-btn" type="button" class="cta-btn compact">Accept &amp; enable reading</button>
+          <button id="consent-decline-btn" type="button" class="secondary-btn">Decline (keep scanning off)</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="./options.js"></script>

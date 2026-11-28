@@ -314,6 +314,10 @@ function showScreen(screenName) {
   introScreen.hidden = screenName !== "intro";
   wizardScreen.hidden = screenName !== "wizard";
   dashboardShell.hidden = screenName !== "dashboard";
+  const consentModal = document.getElementById("consent-modal");
+  if (consentModal) {
+    consentModal.hidden = !(screenName === "dashboard" && currentSettings?.consentStatus === "unset");
+  }
 }
 
 function setWizardStep(step) {
@@ -904,6 +908,7 @@ function syncAllUI() {
     currentSettings.maxPerDay
   );
   syncDashboardHeader();
+  syncConsentUI();
   const selectedLangEl = document.getElementById("wizard-selected-lang");
   if (selectedLangEl) {
     const activeTheme = THEMES[currentSettings.language] || THEMES.ja;
@@ -911,7 +916,53 @@ function syncAllUI() {
   }
 }
 
+function syncConsentUI() {
+  const badge = document.getElementById("consent-status-badge");
+  const toggleBtn = document.getElementById("consent-toggle-btn");
+  const granted = Boolean(currentSettings?.consentGranted);
+  if (badge) {
+    badge.textContent = granted ? "Enabled" : "Disabled";
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = granted ? "Disable page reading" : "Enable page reading";
+  }
+}
+
 function bindEvents() {
+  const consentModal = document.getElementById("consent-modal");
+  const consentAcceptBtn = document.getElementById("consent-accept-btn");
+  const consentDeclineBtn = document.getElementById("consent-decline-btn");
+  const consentToggleBtn = document.getElementById("consent-toggle-btn");
+
+  if (consentAcceptBtn) {
+    consentAcceptBtn.addEventListener("click", async () => {
+      currentSettings = await saveSettings({ consentGranted: true, consentStatus: "accepted" });
+      if (consentModal) consentModal.hidden = true;
+      syncConsentUI();
+      flashSaved("Page reading enabled");
+    });
+  }
+  if (consentDeclineBtn) {
+    consentDeclineBtn.addEventListener("click", async () => {
+      currentSettings = await saveSettings({ consentGranted: false, consentStatus: "declined" });
+      if (consentModal) consentModal.hidden = true;
+      syncConsentUI();
+      flashSaved("Page reading kept off");
+    });
+  }
+  if (consentToggleBtn) {
+    consentToggleBtn.addEventListener("click", async () => {
+      const nextGranted = !currentSettings?.consentGranted;
+      currentSettings = await saveSettings({
+        consentGranted: nextGranted,
+        consentStatus: nextGranted ? "accepted" : "declined",
+      });
+      if (consentModal) consentModal.hidden = true;
+      syncConsentUI();
+      flashSaved(nextGranted ? "Page reading enabled" : "Page reading disabled");
+    });
+  }
+
   const enterDashboard = async (initialTab = "overview") => {
     try {
       localStorage.setItem(ONBOARDED_KEY, "yes");

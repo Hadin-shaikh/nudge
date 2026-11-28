@@ -21,6 +21,10 @@ test("Exercise all screens and 15 languages with zero failed asset requests", as
   // Enter workspace
   await page.locator("#get-started-btn").click();
   await expect(page.locator("#dashboard-shell")).toBeVisible();
+  if (await page.locator("#consent-modal").isVisible()) {
+    await page.locator("#consent-accept-btn").click();
+    await expect(page.locator("#consent-modal")).toBeHidden();
+  }
 
   // Switch through all 15 languages in Preferences and check Overview banner/preview
   await page.locator('.nav-btn[data-tab="settings"]').click();

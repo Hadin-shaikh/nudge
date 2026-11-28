@@ -1,9 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeDomain } from "../src/shared/storage.js";
+import { DEFAULT_SETTINGS, normalizeDomain } from "../src/shared/storage.js";
 import { isEnglishText } from "../src/shared/languageDetect.js";
 import { parseAndValidateCards, stripMarkdownFences } from "../src/ai/index.js";
 import { makeCacheKey, sha256Hex } from "../src/background/index.js";
+
+test("DEFAULT_SETTINGS gates scanning on explicit consent", () => {
+  assert.equal(DEFAULT_SETTINGS.consentGranted, false);
+  assert.equal(DEFAULT_SETTINGS.consentStatus, "unset");
+});
 
 test("normalizeDomain strips protocol, www, port, path, and trailing dots", () => {
   assert.equal(normalizeDomain("https://www.Example.com./path?a=1#b"), "example.com");

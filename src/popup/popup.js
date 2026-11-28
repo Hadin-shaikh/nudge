@@ -13,13 +13,27 @@ const statusTitle = document.getElementById("status-title");
 const statusSub = document.getElementById("status-sub");
 const toggleBtn = document.getElementById("toggle-site-btn");
 const openOptionsBtn = document.getElementById("open-options-btn");
+const consentBanner = document.getElementById("consent-banner");
+const popupConsentAcceptBtn = document.getElementById("popup-consent-accept-btn");
+const popupConsentDetailsBtn = document.getElementById("popup-consent-details-btn");
 
 let currentDomain = "";
 let currentSettings = null;
 
 function renderStatus(isBlocked, isUnavailable = false) {
-  statusDot.classList.toggle("is-off", !isUnavailable && isBlocked);
+  const hasConsent = Boolean(currentSettings?.consentGranted);
+  statusDot.classList.toggle("is-off", !isUnavailable && (isBlocked || !hasConsent));
   statusDot.classList.toggle("is-unavailable", isUnavailable);
+  if (consentBanner) consentBanner.hidden = hasConsent;
+
+  if (!hasConsent) {
+    statusTitle.textContent = "Permission needed";
+    statusSub.textContent = "Scanning is off until you accept";
+    toggleBtn.textContent = "Turn on";
+    toggleBtn.disabled = true;
+    toggleBtn.classList.remove("is-blocked");
+    return;
+  }
 
   if (isUnavailable) {
     statusTitle.textContent = "Unavailable on this page";
@@ -78,6 +92,26 @@ openOptionsBtn.addEventListener("click", () => {
     window.open("../options/index.html", "_blank");
   }
 });
+
+if (popupConsentDetailsBtn) {
+  popupConsentDetailsBtn.addEventListener("click", () => {
+    if (typeof chrome !== "undefined" && chrome.runtime?.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    } else {
+      window.open("../options/index.html", "_blank");
+    }
+  });
+}
+
+if (popupConsentAcceptBtn) {
+  popupConsentAcceptBtn.addEventListener("click", async () => {
+    currentSettings = await saveSettings({ consentGranted: true, consentStatus: "accepted" });
+    renderStatus(
+      currentDomain ? currentSettings.blockedSites.includes(currentDomain) : false,
+      !currentDomain
+    );
+  });
+}
 
 async function init() {
   currentSettings = await getSettings();

@@ -781,7 +781,7 @@ async function handleSelectionTranslate() {
 }
 
 function checkTextSelection() {
-  if (isPrivatePage() || (currentDomain && currentSettings?.blockedSites?.includes(currentDomain))) {
+  if (!currentSettings?.consentGranted || isPrivatePage() || (currentDomain && currentSettings?.blockedSites?.includes(currentDomain))) {
     if (selectionBtn) selectionBtn.hidden = true;
     pendingSelection = null;
     return;
@@ -1058,6 +1058,17 @@ async function scanPage(force = false) {
   }
   currentSettings = await getSettings();
 
+  if (!currentSettings.consentGranted) {
+    clearHighlights();
+    if (selectionBtn) selectionBtn.hidden = true;
+    return;
+  }
+
+  if (!currentSettings.consentGranted) {
+    clearHighlights();
+    return;
+  }
+
   if (isPrivatePage()) {
     console.log("[Nudge] Skipped: private or sensitive page.");
     clearHighlights();
@@ -1210,6 +1221,16 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
       return;
     }
 
+    if (changes.consentGranted) {
+      if (!nextSettings.consentGranted) {
+        clearHighlights();
+        if (selectionBtn) selectionBtn.hidden = true;
+        return;
+      }
+      scheduleRescan(true);
+      return;
+    }
+
     if (changes.language || changes.level || changes.focus || changes.highlightsPerPage) {
       applyShadowTheme(nextSettings.language);
       scheduleRescan(true);
@@ -1274,6 +1295,11 @@ async function init() {
   const [settings, saved] = await Promise.all([getSettings(), getSavedCards()]);
   currentSettings = settings;
   savedIds = new Set(saved.map((item) => item.id));
+
+  if (!currentSettings.consentGranted) {
+    clearHighlights();
+    return;
+  }
 
   if (isPrivatePage()) {
     console.log("[Nudge] Skipped: private or sensitive page.");
