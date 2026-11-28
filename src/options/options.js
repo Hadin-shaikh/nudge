@@ -6,6 +6,7 @@ import { LANGUAGES, THEMES, LANGUAGE_PHOTOS, applyTheme } from "../shared/themes
 import { canSpeakLanguage, speakText } from "../shared/speech.js";
 import { exportSavedCardsCsv, exportSavedCardsTsv } from "../shared/exportCards.js";
 import {
+  DEFAULT_SETTINGS,
   LEVEL_LIMITS,
   getSettings,
   saveSettings,
@@ -15,6 +16,7 @@ import {
   removeSavedCard,
   makeCardId,
   getDailyHighlightCount,
+  clearAllUserData,
 } from "../shared/storage.js";
 import {
   onUserAuthChanged,
@@ -22,6 +24,9 @@ import {
   signInEmail,
   signInWithGoogleIdToken,
   signOutUser,
+  sendPasswordReset,
+  deleteUserCloudData,
+  deleteCurrentUser,
   saveUserCloudData,
   loadUserCloudData,
 } from "../ai/firebase.js";
@@ -1442,7 +1447,7 @@ function bindEvents() {
       settings: currentSettings,
       savedCards,
     });
-    showAuthStatus("Synced to Firestore.");
+    showAuthStatus("Synced to your cloud account.");
   };
 
   googleSigninBtn.addEventListener("click", async () => {
@@ -1509,8 +1514,63 @@ function bindEvents() {
 
   signoutBtn.addEventListener("click", async () => {
     await signOutUser();
-    showAuthStatus("Signed out.");
+    await clearAllUserData();
+    currentSettings = { ...DEFAULT_SETTINGS };
+    syncAllUI();
+    renderBlockedSites(currentSettings.blockedSites);
+    await renderSavedCards();
+    await refreshDailyUsage();
+    showAuthStatus("Signed out and local data cleared.");
   });
+
+  const forgotPasswordBtn = document.getElementById("forgot-password-btn");
+  if (forgotPasswordBtn) {
+    forgotPasswordBtn.addEventListener("click", async () => {
+      authError.hidden = true;
+      const email = authEmail.value.trim();
+      if (!email) {
+        showAuthError("Enter your email address above first.");
+        return;
+      }
+      try {
+        await sendPasswordReset(email);
+        showAuthStatus(`Password reset email sent to ${email}.`);
+      } catch (err) {
+        showAuthError(err?.message || "Could not send password reset email.");
+      }
+    });
+  }
+
+  const deleteAccountBtn = document.getElementById("delete-account-btn");
+  if (deleteAccountBtn) {
+    deleteAccountBtn.addEventListener("click", async () => {
+      if (!currentUser) return;
+      const confirmed = window.confirm(
+        "This permanently deletes your cloud data, your account, saved words, and local settings. Continue?"
+      );
+      if (!confirmed) return;
+      deleteAccountBtn.disabled = true;
+      try {
+        await deleteUserCloudData(currentUser.uid);
+        await deleteCurrentUser();
+        await clearAllUserData();
+        currentSettings = { ...DEFAULT_SETTINGS };
+        syncAllUI();
+        renderBlockedSites(currentSettings.blockedSites);
+        await renderSavedCards();
+        await refreshDailyUsage();
+        showAuthStatus("Your account and data have been deleted.");
+      } catch (err) {
+        if (err?.code === "auth/requires-recent-login") {
+          showAuthError("For security, please sign out, sign back in, and try deleting your account again.");
+        } else {
+          showAuthError(err?.message || "Could not delete account. Please try again.");
+        }
+      } finally {
+        deleteAccountBtn.disabled = false;
+      }
+    });
+  }
 }
 
 let dailyUsedCount = 0;

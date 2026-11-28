@@ -2737,6 +2737,16 @@ a {
   flex-wrap: wrap;
 }
 
+.danger-btn {
+  color: #9e1f2c;
+  border-color: #e6b8bd;
+}
+
+.danger-btn:hover {
+  background: #fff1f2;
+  border-color: #9e1f2c;
+}
+
 /* Account Form */
 .auth-form {
   margin-top: 16px;

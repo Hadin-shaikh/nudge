@@ -13,10 +13,12 @@ import {
   signInWithCredential,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  deleteUser,
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBH9hrN391_gdMfNYea3Z8KvEQNaXiMng4",
@@ -156,6 +158,23 @@ export async function signInWithGoogleIdToken(idToken) {
 
 export async function signOutUser() {
   await signOut(getFirebaseAuth());
+}
+
+export async function sendPasswordReset(email) {
+  await sendPasswordResetEmail(getFirebaseAuth(), email);
+}
+
+export async function deleteUserCloudData(uid) {
+  if (!uid) return;
+  const ref = doc(getFirebaseDb(), "users", uid);
+  await deleteDoc(ref);
+}
+
+export async function deleteCurrentUser() {
+  const user = getFirebaseAuth().currentUser;
+  if (user) {
+    await deleteUser(user);
+  }
 }
 
 export async function saveUserCloudData(uid, data) {

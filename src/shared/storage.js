@@ -231,3 +231,19 @@ export async function setPausedUntil(timestampMs) {
   }
   return value;
 }
+
+export async function clearAllUserData() {
+  if (hasChromeSync()) {
+    await new Promise((resolve) => chrome.storage.sync.clear(resolve));
+  }
+  if (hasChromeLocal()) {
+    await new Promise((resolve) => chrome.storage.local.clear(resolve));
+  }
+  try {
+    for (const key of [STORAGE_KEY, SAVED_CARDS_KEY, DAILY_COUNT_KEY, PAUSED_UNTIL_KEY]) {
+      globalThis.localStorage?.removeItem(key);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
