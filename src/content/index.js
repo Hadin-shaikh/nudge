@@ -732,9 +732,13 @@ function openCardForData(card, rect, markEl = null) {
   const bgLayer = document.createElement("div");
   bgLayer.className = "nudge-card-bg";
   bgLayer.setAttribute("aria-hidden", "true");
-  const slug = getThemeSlug(currentSettings?.language);
-  if (typeof chrome !== "undefined" && chrome?.runtime?.getURL) {
-    cardEl.style.setProperty("--nudge-heritage-bg", `url("${chrome.runtime.getURL(`assets/heritage/${slug}.jpg`)}")`);
+  try {
+    const slug = getThemeSlug(currentSettings?.language);
+    if (typeof chrome !== "undefined" && chrome?.runtime?.getURL) {
+      cardEl.style.setProperty("--nudge-heritage-bg", `url("${chrome.runtime.getURL(`assets/heritage/${slug}.jpg`)}")`);
+    }
+  } catch (err) {
+    console.warn("[Nudge] Hover card heritage image skipped:", err?.message || err);
   }
   cardEl.append(bgLayer, head, translation, why, rule, example, explainBox, actions);
 
@@ -1130,14 +1134,17 @@ async function scanPage(force = false) {
   [currentSettings, pausedUntil] = await Promise.all([getSettings(), getPausedUntil()]);
   knownPhrases = new Set(await getKnownWords(currentSettings.language));
 
-  if (!currentSettings.consentGranted || pausedUntil > Date.now()) {
+  if (!currentSettings.consentGranted) {
+    console.log("[Nudge] Skipped: page reading consent not granted yet. Open Nudge Settings or Popup to accept.");
     clearHighlights();
     if (selectionBtn) selectionBtn.hidden = true;
     return;
   }
 
-  if (!currentSettings.consentGranted) {
+  if (pausedUntil > Date.now()) {
+    console.log("[Nudge] Skipped: globally paused until", new Date(pausedUntil).toLocaleTimeString());
     clearHighlights();
+    if (selectionBtn) selectionBtn.hidden = true;
     return;
   }
 
@@ -1394,7 +1401,13 @@ async function init() {
   knownPhrases = new Set(await getKnownWords(settings.language));
   savedIds = new Set(saved.map((item) => item.id));
 
-  if (!currentSettings.consentGranted || pausedUntil > Date.now()) {
+  if (!currentSettings.consentGranted) {
+    console.log("[Nudge] Skipped: page reading consent not granted yet. Open Nudge Settings or Popup to accept.");
+    clearHighlights();
+    return;
+  }
+  if (pausedUntil > Date.now()) {
+    console.log("[Nudge] Skipped: globally paused until", new Date(pausedUntil).toLocaleTimeString());
     clearHighlights();
     return;
   }
