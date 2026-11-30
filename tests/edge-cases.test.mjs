@@ -19,6 +19,7 @@ import { makeCacheKey, sha256Hex } from "../src/background/index.js";
 import {
   exportSavedCardsCsv,
   exportSavedCardsTsv,
+  getExportFilename,
   sanitizeSpreadsheetCell,
 } from "../src/shared/exportCards.js";
 
@@ -215,4 +216,25 @@ test("saveCard deduplicates by word.toLowerCase():language and stores full entry
   assert.equal(saved[0].word, "Morning");
   assert.equal(saved[0].level, "Advanced");
   assert.equal(saved[0].sourceUrl, "https://en.wikipedia.org/wiki/Test");
+});
+
+test("getExportFilename formats 1, 2, or mix_n languages", () => {
+  assert.equal(getExportFilename([{ language: "de" }, { language: "de" }], "csv"), "nudge_german.csv");
+  assert.equal(
+    getExportFilename([{ language: "de" }, { language: "ja" }], "csv"),
+    "nudge_german_japanese.csv"
+  );
+  assert.equal(
+    getExportFilename(
+      [
+        { language: "de" },
+        { language: "ja" },
+        { language: "fr" },
+        { language: "es" },
+        { language: "ar" },
+      ],
+      "tsv"
+    ),
+    "nudge_mix_5.tsv"
+  );
 });

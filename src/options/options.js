@@ -4,7 +4,7 @@ import "./options.css";
 
 import { LANGUAGES, THEMES, LANGUAGE_PHOTOS, applyTheme } from "../shared/themes.js";
 import { canSpeakLanguage, speakText } from "../shared/speech.js";
-import { exportSavedCardsCsv, exportSavedCardsTsv } from "../shared/exportCards.js";
+import { exportSavedCardsCsv, exportSavedCardsTsv, getExportFilename } from "../shared/exportCards.js";
 import {
   DEFAULT_SETTINGS,
   LEVEL_LIMITS,
@@ -994,7 +994,11 @@ function bindEvents() {
     exportCsvBtn.addEventListener("click", async () => {
       const cards = await getSavedCards();
       if (!cards.length) return;
-      triggerDownload(exportSavedCardsCsv(cards), "nudge-saved-words.csv", "text/csv;charset=utf-8");
+      triggerDownload(
+        exportSavedCardsCsv(cards),
+        getExportFilename(cards, "csv"),
+        "text/csv;charset=utf-8"
+      );
       flashSaved("Exported CSV");
     });
   }
@@ -1002,7 +1006,11 @@ function bindEvents() {
     exportTsvBtn.addEventListener("click", async () => {
       const cards = await getSavedCards();
       if (!cards.length) return;
-      triggerDownload(exportSavedCardsTsv(cards), "nudge-anki-deck.tsv", "text/tab-separated-values;charset=utf-8");
+      triggerDownload(
+        exportSavedCardsTsv(cards),
+        getExportFilename(cards, "tsv"),
+        "text/tab-separated-values;charset=utf-8"
+      );
       flashSaved("Exported Anki TSV");
     });
   }
@@ -1751,18 +1759,7 @@ async function init() {
     }
   });
 
-  let onboarded = false;
-  try {
-    onboarded = localStorage.getItem(ONBOARDED_KEY) === "yes";
-  } catch {
-    onboarded = false;
-  }
-
-  if (onboarded) {
-    showScreen("dashboard");
-  } else {
-    showScreen("intro");
-  }
+  showScreen("intro");
 }
 
 function initHeritageMotion() {

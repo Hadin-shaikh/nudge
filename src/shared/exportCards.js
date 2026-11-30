@@ -59,3 +59,43 @@ export function exportSavedCardsTsv(cards = []) {
   }
   return rows.join("\n");
 }
+
+const EXPORT_LANG_NAMES = {
+  ja: "japanese",
+  de: "german",
+  es: "spanish",
+  sa: "sanskrit",
+  ar: "arabic",
+  fr: "french",
+  ko: "korean",
+  zh: "chinese",
+  it: "italian",
+  pt: "portuguese",
+  hi: "hindi",
+  ru: "russian",
+  tr: "turkish",
+  nl: "dutch",
+  el: "greek",
+};
+
+function normalizeExportLang(raw) {
+  const key = String(raw || "").trim().toLowerCase();
+  if (!key) return "";
+  if (EXPORT_LANG_NAMES[key]) return EXPORT_LANG_NAMES[key];
+  return key.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+export function getExportFilename(cards = [], ext = "csv") {
+  const seen = [];
+  for (const card of cards) {
+    const slug = normalizeExportLang(card?.language);
+    if (slug && !seen.includes(slug)) {
+      seen.push(slug);
+    }
+  }
+  const cleanExt = String(ext || "csv").replace(/^\.+/, "");
+  if (seen.length === 0) return `nudge_saved.${cleanExt}`;
+  if (seen.length === 1) return `nudge_${seen[0]}.${cleanExt}`;
+  if (seen.length === 2) return `nudge_${seen[0]}_${seen[1]}.${cleanExt}`;
+  return `nudge_mix_${seen.length}.${cleanExt}`;
+}

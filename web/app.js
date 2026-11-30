@@ -36502,8 +36502,46 @@ function exportSavedCardsTsv(cards = []) {
   }
   return rows.join("\n");
 }
+function normalizeExportLang(raw) {
+  const key = String(raw || "").trim().toLowerCase();
+  if (!key) return "";
+  if (EXPORT_LANG_NAMES[key]) return EXPORT_LANG_NAMES[key];
+  return key.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function getExportFilename(cards = [], ext = "csv") {
+  const seen = [];
+  for (const card of cards) {
+    const slug = normalizeExportLang(card?.language);
+    if (slug && !seen.includes(slug)) {
+      seen.push(slug);
+    }
+  }
+  const cleanExt = String(ext || "csv").replace(/^\.+/, "");
+  if (seen.length === 0) return `nudge_saved.${cleanExt}`;
+  if (seen.length === 1) return `nudge_${seen[0]}.${cleanExt}`;
+  if (seen.length === 2) return `nudge_${seen[0]}_${seen[1]}.${cleanExt}`;
+  return `nudge_mix_${seen.length}.${cleanExt}`;
+}
+var EXPORT_LANG_NAMES;
 var init_exportCards = __esm({
   "src/shared/exportCards.js"() {
+    EXPORT_LANG_NAMES = {
+      ja: "japanese",
+      de: "german",
+      es: "spanish",
+      sa: "sanskrit",
+      ar: "arabic",
+      fr: "french",
+      ko: "korean",
+      zh: "chinese",
+      it: "italian",
+      pt: "portuguese",
+      hi: "hindi",
+      ru: "russian",
+      tr: "turkish",
+      nl: "dutch",
+      el: "greek"
+    };
   }
 });
 
@@ -37255,7 +37293,11 @@ function bindEvents() {
     exportCsvBtn.addEventListener("click", async () => {
       const cards = await getSavedCards();
       if (!cards.length) return;
-      triggerDownload(exportSavedCardsCsv(cards), "nudge-saved-words.csv", "text/csv;charset=utf-8");
+      triggerDownload(
+        exportSavedCardsCsv(cards),
+        getExportFilename(cards, "csv"),
+        "text/csv;charset=utf-8"
+      );
       flashSaved("Exported CSV");
     });
   }
@@ -37263,7 +37305,11 @@ function bindEvents() {
     exportTsvBtn.addEventListener("click", async () => {
       const cards = await getSavedCards();
       if (!cards.length) return;
-      triggerDownload(exportSavedCardsTsv(cards), "nudge-anki-deck.tsv", "text/tab-separated-values;charset=utf-8");
+      triggerDownload(
+        exportSavedCardsTsv(cards),
+        getExportFilename(cards, "tsv"),
+        "text/tab-separated-values;charset=utf-8"
+      );
       flashSaved("Exported Anki TSV");
     });
   }
@@ -37935,17 +37981,7 @@ async function init() {
       }
     }
   });
-  let onboarded = false;
-  try {
-    onboarded = localStorage.getItem(ONBOARDED_KEY) === "yes";
-  } catch {
-    onboarded = false;
-  }
-  if (onboarded) {
-    showScreen("dashboard");
-  } else {
-    showScreen("intro");
-  }
+  showScreen("intro");
 }
 function initHeritageMotion() {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
